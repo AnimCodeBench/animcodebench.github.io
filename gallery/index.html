@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index, follow"><meta name="referrer" content="no-referrer">
+<title>AnimCodeBench · All-11-Stack Curated Motion Gallery (EN / 中文)</title>
+<style>
+:root{--ink:#1F2937;--ink2:#4B5563;--ink3:#6B7280;--rule:#D1D5DB;--panel:#F3F4F6;--ok:#00846B;--mark:#D0165A;--bg:#fff;--sans:"Page Sans",system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@font-face{font-family:"Page Sans";font-weight:400;src:url(../assets/fonts/sans-400.woff2) format("woff2")}
+@font-face{font-family:"Page Sans";font-weight:600;src:url(../assets/fonts/sans-600.woff2) format("woff2")}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1380px;margin:0 auto;padding:28px 40px 64px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink)}
+h1{margin:0;font-size:32px;line-height:1.15;letter-spacing:-.01em}
+.sub{margin:10px 0 0;color:var(--ink2);max-width:62em;font-size:15.5px}
+.top-acts{display:flex;gap:8px;flex-wrap:wrap}
+.abtn{display:inline-block;text-decoration:none;font:600 13.5px/1.2 var(--sans);padding:8px 14px;border:1px solid var(--ink);color:var(--ink);background:#fff;cursor:pointer}
+.abtn:hover{background:var(--panel)}.abtn.pri{background:var(--ink);color:#fff}
+.board{margin:18px 0 0;padding:12px 16px;background:var(--panel);border-left:3px solid var(--ok);font-size:14px;color:var(--ink2)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 24px;padding:12px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.pill{font:400 13.5px/1.2 var(--sans);padding:6px 11px;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer}
+.pill:hover{background:var(--panel)}.pill[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px}
+.card{border-top:2px solid var(--ink);padding-top:12px}.card[hidden]{display:none!important}
+.ctop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card h3{margin:0;font-size:18.5px;font-weight:600}.mono{font-family:var(--mono)}.cid{font-size:12.5px;color:var(--ink3)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.bdg{font:600 11.5px/1.3 var(--mono);padding:2px 7px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
+.bdg.inp{border-color:#0f766e;background:#ccfbf1;color:#115e59}.bdg.aud{border-color:#b45309;background:#fef3c7;color:#92400e}.bdg.trk{color:var(--ink2);font-weight:400}
+.media{position:relative;aspect-ratio:16/9;background:#070a16;outline:1px solid var(--rule);overflow:hidden;cursor:pointer}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:1;transition:opacity .15s}
+.media video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;z-index:2;background:#070a16}
+.media video[hidden]{display:none!important}
+.theater{margin:20px 0 6px;padding:20px 22px 16px;background:#060a16;border:1px solid #1e293b;color:#f8fafc}
+.th-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.th-k{font:600 12px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#38bdf8}
+.th-t{font-size:21px;font-weight:600;color:#f8fafc;margin-top:4px}
+.th-vid{width:100%;aspect-ratio:16/9;background:#020617;border:1px solid rgba(148,163,184,.25);display:block}
+.th-chaps{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;align-items:center}
+.th-c{font:600 12px/1.2 var(--mono);padding:6px 10px;background:rgba(30,41,59,.88);color:#e2e8f0;border:1px solid rgba(148,163,184,.28);cursor:pointer}
+.th-c:hover,.th-c[aria-current=true]{background:#0ea5e9;border-color:#38bdf8;color:#020617}
+.th-dl{font:600 12px/1.2 var(--mono);padding:6px 12px;border:1px solid #34d399;color:#a7f3d0;text-decoration:none;background:rgba(6,78,59,.45)}
+.th-dl:hover{background:#059669;color:#fff}
+.pill.playall{border-color:#0f766e;color:#0f766e;font-weight:600}
+.pill.playall[aria-selected=true]{background:#0f766e;color:#fff;border-color:#0f766e}
+.bar-btn{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:6px}
+.gpbtn{font:600 12px/1.2 var(--mono);padding:5px 10px;background:rgba(15,23,42,.88);color:#fff;border:1px solid rgba(255,255,255,.28);cursor:pointer}
+.gpbtn:hover{border-color:#fff}.gpbtn.aud-on{background:#047857;border-color:#34d399}.gpbtn.live-go{background:#0f766e;border-color:#5eead4}
+.desc{margin:10px 0 0;font-size:14.5px;color:var(--ink2)}
+.modal{position:fixed;inset:0;z-index:99;background:rgba(15,23,42,.78);display:flex;align-items:center;justify-content:center;padding:24px}
+.modal[hidden]{display:none!important}
+.mbox{width:min(1040px,96vw);background:#fff;border:1px solid var(--ink);padding:16px}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mframe{width:100%;aspect-ratio:16/9;border:1px solid var(--rule);background:#070a16}
+@media (max-width:860px){.wrap{padding:18px 16px 48px}.grid{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><div class="wrap">
+<header>
+  <div><h1>AnimCodeBench · All-11-Stack Motion Gallery</h1><p class="sub">Sixteen fresh Full-HD animations spanning all 11 browser stacks—interactive 3D scenes, physics sandboxes, shaders, and synthesized Web Audio. Only public showcases appear here; scored benchmark tasks remain private.</p></div>
+  <div class="top-acts">
+    <a class="abtn pri" href="index_zh.html">切换中文版</a>
+    <a class="abtn" href="../index.html">Project Page →</a>
+  </div>
+</header>
+<div class="board"><b>Scope note:</b> All 16 animations below are curated public examples covering all 11 browser stacks, interactive rigs, and synthesized audio; the benchmark’s scored tasks remain private.</div>
+<div class="theater">
+  <div class="th-top">
+    <div>
+      <div class="th-k">68-SECOND PAPER METHOD DEMO VIDEO · 1440P QHD · VOICEOVER + STUDIO SCORE</div>
+      <div class="th-t">Why Screenshots Miss Motion—and How Controlled Playback Catches Bugs &amp; Shortcuts</div>
+    </div>
+    <a class="th-dl" href="../assets/gallery16/animcodebench_keynote_v4_1080p.mp4" download>⬇ Download 1080p</a>
+  </div>
+  <video class="th-vid" id="demo-vid" playsinline preload="none" poster="../assets/hero_cinema_poster.jpg">
+    <source src="../assets/gallery16/animcodebench_keynote_v4_1440p.mp4" type="video/mp4">
+    <source src="../assets/gallery16/animcodebench_keynote_v4_1080p.mp4" type="video/mp4">
+  </video>
+  <div id="gal-tp" style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin-top:8px;background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.2);border-radius:10px;color:#e2e8f0;font:600 12px/1 var(--mono)">
+    <button type="button" id="gtp-play" style="padding:6px 10px;border-radius:6px;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.28);color:#fff;cursor:pointer">▶</button>
+    <input type="range" id="gtp-seek" min="0" max="68" step="0.1" value="0" style="flex:1;accent-color:#38bdf8;cursor:pointer">
+    <span id="gtp-time">0:00 / 1:08</span>
+    <button type="button" id="gtp-vo" data-vo="en" title="Switch voiceover language" style="padding:6px 10px;border-radius:6px;background:rgba(2,132,199,.25);border:1px solid rgba(56,189,248,.45);color:#bae6fd;cursor:pointer">🎙 EN VO</button>
+    <button type="button" id="gtp-mute" style="padding:6px 10px;border-radius:6px;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.28);color:#fff;cursor:pointer">🔊</button>
+    <button type="button" id="gtp-fs" style="padding:6px 10px;border-radius:6px;background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.28);color:#fff;cursor:pointer">⛶</button>
+  </div>
+  <div class="th-chaps" id="th-chaps">
+    <button type="button" class="th-c" data-seek="0">0:00 1. Background</button>
+    <button type="button" class="th-c" data-seek="9.1">0:09 2. Motivation</button>
+    <button type="button" class="th-c" data-seek="22.1">0:22 3. Method</button>
+    <button type="button" class="th-c" data-seek="36.1">0:36 4. Gallery</button>
+    <button type="button" class="th-c" data-seek="47.1">0:47 5. Benchmark (Fig. 3)</button>
+    <button type="button" class="th-c" data-seek="57.1">0:57 6. Our Effort</button>
+  </div>
+</div>
+<div class="filters" id="gf"><button type="button" class="pill playall" id="play-all-btn" aria-selected="false">▶ Play All</button><button type="button" class="pill" data-gf="all" aria-selected="true">All (16)</button><button type="button" class="pill" data-gf="interact" aria-selected="false">Interactive (4)</button><button type="button" class="pill" data-gf="audio" aria-selected="false">With Sound (4)</button><button type="button" class="pill" data-gf="text" aria-selected="false">Text-to-Code (4)</button><button type="button" class="pill" data-gf="video" aria-selected="false">Video-to-Code (12)</button><button type="button" class="pill" data-gf="stack:Three.js" aria-selected="false">Three.js</button><button type="button" class="pill" data-gf="stack:HTML/CSS/JS" aria-selected="false">HTML/CSS/JS</button><button type="button" class="pill" data-gf="stack:Canvas 2D" aria-selected="false">Canvas 2D</button><button type="button" class="pill" data-gf="stack:SVG" aria-selected="false">SVG</button><button type="button" class="pill" data-gf="stack:p5.js" aria-selected="false">p5.js</button><button type="button" class="pill" data-gf="stack:Lottie" aria-selected="false">Lottie</button><button type="button" class="pill" data-gf="stack:WebGL (GLSL)" aria-selected="false">WebGL (GLSL)</button><button type="button" class="pill" data-gf="stack:WebGPU (WGSL)" aria-selected="false">WebGPU (WGSL)</button><button type="button" class="pill" data-gf="stack:Web Audio" aria-selected="false">Web Audio</button><button type="button" class="pill" data-gf="stack:GSAP" aria-selected="false">GSAP</button><button type="button" class="pill" data-gf="stack:ASCII art" aria-selected="false">ASCII art</button></div>
+<div class="grid" id="gg"><article class="card" data-gstack="Three.js" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Front-Row Rollercoaster Ride</h3><span class="mono cid">H153</span></div>
+  <div class="meta"><span class="bdg">Three.js</span><span class="bdg trk">Video-to-code · 16s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H153.mp4">
+    <img src="../assets/gallery16/H153.jpg" alt="Front-Row Rollercoaster Ride" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">First-person 3D coaster ride climbing a chain lift through floating clouds, hot-air balloons, and banked hillside turns.</p>
+</article><article class="card" data-gstack="Three.js" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Four-Season Island Under Glass Dome</h3><span class="mono cid">H152</span></div>
+  <div class="meta"><span class="bdg">Three.js</span><span class="bdg trk">Video-to-code · 16s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H152.mp4">
+    <img src="../assets/gallery16/H152.jpg" alt="Four-Season Island Under Glass Dome" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Miniature 3D diorama under glass transitioning seamlessly across spring blossoms, summer windmill, autumn leaves, and winter snow.</p>
+</article><article class="card" data-gstack="Three.js" data-gtrack="video" data-gmode="interact" data-gaud="0">
+  <div class="ctop"><h3>Interactive Ferrofluid Sculpture</h3><span class="mono cid">H131</span></div>
+  <div class="meta"><span class="bdg">Three.js</span><span class="bdg trk">Video-to-code · 12s</span><span class="bdg inp">INTERACTIVE</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H131.mp4">
+    <img src="../assets/gallery16/H131.jpg" alt="Interactive Ferrofluid Sculpture" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Interactive magnetic ferrofluid dish forming spiky 3D peaks as pointer magnets sweep across the shallow pool.</p>
+</article><article class="card" data-gstack="Three.js" data-gtrack="video" data-gmode="watch" data-gaud="1">
+  <div class="ctop"><h3>Launchpad Ignition & Liftoff</h3><span class="mono cid">H187</span></div>
+  <div class="meta"><span class="bdg">Three.js</span><span class="bdg trk">Video-to-code · 8s</span><span class="bdg aud">AUDIO</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H187.mp4">
+    <img src="../assets/gallery16/H187.jpg" alt="Launchpad Ignition & Liftoff" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button><button type="button" class="gpbtn" data-gmute>🔇 Unmute</button></div>
+  </div>
+  <p class="desc">Three.js carrier-deck rocket liftoff with folding gantry, volumetric plume, and synthesized Web Audio thrust.</p>
+</article><article class="card" data-gstack="WebGL (GLSL)" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Space Probe Final Plunge</h3><span class="mono cid">H174</span></div>
+  <div class="meta"><span class="bdg">WebGL (GLSL)</span><span class="bdg trk">Video-to-code · 14s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H174.mp4">
+    <img src="../assets/gallery16/H174.jpg" alt="Space Probe Final Plunge" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Shader-rendered spacecraft diving between icy planetary rings into the swirling golden atmosphere of a gas giant.</p>
+</article><article class="card" data-gstack="WebGPU (WGSL)" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Double-Helix Orbital Coil Lance</h3><span class="mono cid">H170</span></div>
+  <div class="meta"><span class="bdg">WebGPU (WGSL)</span><span class="bdg trk">Video-to-code · 8s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H170.mp4">
+    <img src="../assets/gallery16/H170.jpg" alt="Double-Helix Orbital Coil Lance" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Compute-shader twin glowing energy ribbons twisting in counter-phase helices across dark space.</p>
+</article><article class="card" data-gstack="WebGPU (WGSL)" data-gtrack="text" data-gmode="watch" data-gaud="1">
+  <div class="ctop"><h3>WebGPU Particle Word Morph + Audio</h3><span class="mono cid">B172</span></div>
+  <div class="meta"><span class="bdg">WebGPU (WGSL)</span><span class="bdg trk">Text-to-code · 12s</span><span class="bdg aud">AUDIO</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/B172.mp4">
+    <img src="../assets/gallery16/B172.jpg" alt="WebGPU Particle Word Morph + Audio" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button><button type="button" class="gpbtn" data-gmute>🔇 Unmute</button></div>
+  </div>
+  <p class="desc">Compute-shader particle swarm scattering and coalescing between words with a 12 s synthesized Web Audio bed.</p>
+</article><article class="card" data-gstack="HTML/CSS/JS" data-gtrack="video" data-gmode="interact" data-gaud="0">
+  <div class="ctop"><h3>Thermal Melting Typography</h3><span class="mono cid">H128</span></div>
+  <div class="meta"><span class="bdg">HTML/CSS/JS</span><span class="bdg trk">Video-to-code · 15s</span><span class="bdg inp">INTERACTIVE</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H128.mp4">
+    <img src="../assets/gallery16/H128.jpg" alt="Thermal Melting Typography" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Interactive editorial poster whose vector letterforms soften, sag, and drip continuously as you drag the temperature slider.</p>
+</article><article class="card" data-gstack="Canvas 2D" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Classical Oil Painting Time-Lapse</h3><span class="mono cid">H191</span></div>
+  <div class="meta"><span class="bdg">Canvas 2D</span><span class="bdg trk">Video-to-code · 8s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H191.mp4">
+    <img src="../assets/gallery16/H191.jpg" alt="Classical Oil Painting Time-Lapse" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Procedural painting time-lapse advancing from charcoal sketch through underpainting and warm brass impasto highlights.</p>
+</article><article class="card" data-gstack="Canvas 2D" data-gtrack="text" data-gmode="interact" data-gaud="0">
+  <div class="ctop"><h3>Grainarium 8-Material Sandbox</h3><span class="mono cid">B186</span></div>
+  <div class="meta"><span class="bdg">Canvas 2D</span><span class="bdg trk">Text-to-code · 10s</span><span class="bdg inp">INTERACTIVE</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/B186.mp4">
+    <img src="../assets/gallery16/B186.jpg" alt="Grainarium 8-Material Sandbox" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Interactive cellular-automata physics sandbox with sand, water, oil, fire, wood, plant, stone, and wall.</p>
+</article><article class="card" data-gstack="SVG" data-gtrack="video" data-gmode="watch" data-gaud="1">
+  <div class="ctop"><h3>Isometric Espresso Cutaway + Audio</h3><span class="mono cid">H185</span></div>
+  <div class="meta"><span class="bdg">SVG</span><span class="bdg trk">Video-to-code · 8s</span><span class="bdg aud">AUDIO</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H185.mp4">
+    <img src="../assets/gallery16/H185.jpg" alt="Isometric Espresso Cutaway + Audio" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button><button type="button" class="gpbtn" data-gmute>🔇 Unmute</button></div>
+  </div>
+  <p class="desc">Isometric SVG cutaway animating pump pressure, boiler steam, extraction drip, and synthesized Web Audio.</p>
+</article><article class="card" data-gstack="p5.js" data-gtrack="text" data-gmode="interact" data-gaud="0">
+  <div class="ctop"><h3>Second Sun Dual-Gravity Simulator</h3><span class="mono cid">B193</span></div>
+  <div class="meta"><span class="bdg">p5.js</span><span class="bdg trk">Text-to-code · 8s</span><span class="bdg inp">INTERACTIVE</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/B193.mp4">
+    <img src="../assets/gallery16/B193.jpg" alt="Second Sun Dual-Gravity Simulator" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Interactive orbital n-body particle ring responding dynamically to pointer gravity mass and pulls.</p>
+</article><article class="card" data-gstack="Lottie" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Mechanical Tourbillon Skeleton Watch</h3><span class="mono cid">H46</span></div>
+  <div class="meta"><span class="bdg">Lottie</span><span class="bdg trk">Video-to-code · 10s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H46.mp4">
+    <img src="../assets/gallery16/H46.jpg" alt="Mechanical Tourbillon Skeleton Watch" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Vector horology study with counter-rotating skeleton gear trains, escapement ticks, and sweeping seconds hand.</p>
+</article><article class="card" data-gstack="GSAP" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Tech Launch Motion Keynote</h3><span class="mono cid">H195</span></div>
+  <div class="meta"><span class="bdg">GSAP</span><span class="bdg trk">Video-to-code · 8s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H195.mp4">
+    <img src="../assets/gallery16/H195.jpg" alt="Tech Launch Motion Keynote" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Keynote launch reel choreographing glowing UI cards, kinetic code highlights, and elastic timeline transitions.</p>
+</article><article class="card" data-gstack="ASCII art" data-gtrack="video" data-gmode="watch" data-gaud="0">
+  <div class="ctop"><h3>Self-Growing & Solving ASCII Maze</h3><span class="mono cid">H179</span></div>
+  <div class="meta"><span class="bdg">ASCII art</span><span class="bdg trk">Video-to-code · 13.5s</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/H179.mp4">
+    <img src="../assets/gallery16/H179.jpg" alt="Self-Growing & Solving ASCII Maze" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button></div>
+  </div>
+  <p class="desc">Monospaced character-grid generator carving a glowing labyrinth in real time before illuminating its shortest path.</p>
+</article><article class="card" data-gstack="Web Audio" data-gtrack="text" data-gmode="watch" data-gaud="1">
+  <div class="ctop"><h3>Galton Board Normal Curve + Audio</h3><span class="mono cid">B207</span></div>
+  <div class="meta"><span class="bdg">Web Audio</span><span class="bdg trk">Text-to-code · 8s</span><span class="bdg aud">AUDIO</span></div>
+  <div class="media" data-gsrc="../assets/gallery16/B207.mp4">
+    <img src="../assets/gallery16/B207.jpg" alt="Galton Board Normal Curve + Audio" loading="eager" decoding="async">
+    <video muted playsinline loop preload="none" hidden></video>
+    <div class="bar-btn"><button type="button" class="gpbtn" data-gplay>▶ Play</button><button type="button" class="gpbtn" data-gmute>🔇 Unmute</button></div>
+  </div>
+  <p class="desc">Deterministic pegboard cascade forming a bell curve with OfflineAudioContext chime hits & finale chord.</p>
+</article></div>
+</div>
+<div class="modal" id="lmodal" hidden>
+  <div class="mbox">
+    <div class="mhead"><b>H79 · Auric Mint 3D Coin Live Interactive Sandbox (Click coin or press Space—even mid-air!)</b><button type="button" class="abtn" id="lclose">Close ✕</button></div>
+    <iframe class="mframe" id="lframe" title="Live H79 Interactive Demo"></iframe>
+  </div>
+</div>
+<script>
+(function(){
+  var isZh = false;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var fbtns = Array.prototype.slice.call(document.querySelectorAll('[data-gf]'));
+  fbtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var f = b.dataset.gf;
+      fbtns.forEach(function(x){ x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+      cards.forEach(function(c){
+        var ok = (f==='all') || (f==='interact'&&c.dataset.gmode==='interact') || (f==='audio'&&c.dataset.gaud==='1') || ((f==='text'||f==='video')&&c.dataset.gtrack===f) || (f.indexOf('stack:')===0&&c.dataset.gstack===f.slice(6));
+        c.hidden = !ok;
+        if (!ok) { var v = c.querySelector('video'); if (v && !v.paused) v.pause(); }
+      });
+    });
+  });
+  var lmod = document.getElementById('lmodal'), lfr = document.getElementById('lframe');
+  document.getElementById('lclose').addEventListener('click', function(){ lmod.hidden = true; lfr.src = 'about:blank'; });
+  lmod.addEventListener('click', function(e){ if (e.target === lmod) { lmod.hidden = true; lfr.src = 'about:blank'; } });
+  var demoVid = document.getElementById('demo-vid');
+  var thChaps = Array.prototype.slice.call(document.querySelectorAll('#th-chaps [data-seek]'));
+  thChaps.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!demoVid) return;
+      demoVid.currentTime = parseFloat(btn.dataset.seek) || 0;
+      var pr = demoVid.play(); if (pr && pr.catch) pr.catch(function(){});
+      thChaps.forEach(function(x){ x.setAttribute('aria-current', x === btn ? 'true' : 'false'); });
+    });
+  });
+  if (demoVid && !window.__gtpWiredv4) {
+    window.__gtpWiredv4 = true;
+    var gPlay = document.getElementById("gtp-play"), gSeek = document.getElementById("gtp-seek"), gTime = document.getElementById("gtp-time"), gMute = document.getElementById("gtp-mute"), gFs = document.getElementById("gtp-fs"), gVo = document.getElementById("gtp-vo");
+    function gFmt(s){ s=Math.max(0,Math.floor(s||0)); var m=Math.floor(s/60),r=s%60; return m+":"+(r<10?"0":"")+r; }
+    function gSync(){ if(!demoVid)return; var d=demoVid.duration||68, t=demoVid.currentTime||0; if(gPlay)gPlay.textContent=(!demoVid.paused&&!demoVid.ended)?"❚❚":"▶"; if(gSeek){gSeek.max=d;gSeek.value=t;} if(gTime)gTime.textContent=gFmt(t)+" / "+gFmt(d); if(gMute)gMute.textContent=demoVid.muted?"🔇":"🔊"; if(typeof thChaps!=="undefined"&&thChaps.length){var ai=0;for(var i=0;i<thChaps.length;i++){if(t>=(parseFloat(thChaps[i].dataset.seek)||0)-0.05)ai=i;}thChaps.forEach(function(b,i){b.setAttribute("aria-current",i===ai?"true":"false");});} }
+    if (!window.__gtpWired) {
+      window.__gtpWired = true;
+      demoVid.addEventListener("click", function(){ if(demoVid.paused) demoVid.play().catch(function(){}); else demoVid.pause(); });
+    }
+    if(gPlay) gPlay.addEventListener("click", function(){ if(demoVid.paused) demoVid.play().catch(function(){}); else demoVid.pause(); });
+    if(gSeek) gSeek.addEventListener("input", function(){ demoVid.currentTime = parseFloat(gSeek.value)||0; gSync(); });
+    if(gMute) gMute.addEventListener("click", function(){ demoVid.muted = !demoVid.muted; gSync(); });
+    if(gFs) gFs.addEventListener("click", function(){ if(demoVid.requestFullscreen) demoVid.requestFullscreen().catch(function(){}); });
+    if(gVo) gVo.addEventListener("click", function(){
+      var next = gVo.getAttribute("data-vo")==="zh" ? "en" : "zh";
+      var wasPlaying = !demoVid.paused && !demoVid.ended, curT = demoVid.currentTime || 0;
+      gVo.setAttribute("data-vo", next);
+      gVo.textContent = next==="zh" ? "🎙 中文配音" : "🎙 EN VO";
+      var tag = next==="zh" ? "v4_zh" : "v4";
+      var s = demoVid.querySelectorAll("source");
+      if(s[0]) s[0].src = "../assets/gallery16/animcodebench_keynote_"+tag+"_1440p.mp4";
+      if(s[1]) s[1].src = "../assets/gallery16/animcodebench_keynote_"+tag+"_1080p.mp4";
+      var dl = document.querySelector(".th-dl"); if(dl) dl.href = "../assets/gallery16/animcodebench_keynote_"+tag+"_1080p.mp4";
+      demoVid.load();
+      demoVid.addEventListener("loadedmetadata", function onL(){ demoVid.removeEventListener("loadedmetadata", onL); demoVid.currentTime = curT; if(wasPlaying) demoVid.play().catch(function(){}); gSync(); });
+    });
+    ["play","pause","ended","timeupdate","loadedmetadata","volumechange"].forEach(function(ev){ demoVid.addEventListener(ev, gSync); });
+    gSync();
+  }
+  var allPlaying = false;
+  var playAllBtn = document.getElementById('play-all-btn');
+  function setCard(c, want){
+    var box = c.querySelector('.media'), v = c.querySelector('video'), img = c.querySelector('img'), pbtn = c.querySelector('[data-gplay]');
+    if (!v.getAttribute('src')) { v.src = box.dataset.gsrc; v.load(); }
+    if (want) {
+      v.hidden = false;
+      if (img) img.style.opacity = '0';
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function(){});
+      if (pbtn) pbtn.textContent = isZh ? '❚❚ 暂停' : '❚❚ Pause';
+    } else {
+      v.pause();
+      if (pbtn) pbtn.textContent = isZh ? '▶ 播放' : '▶ Play';
+    }
+  }
+  if (playAllBtn) {
+    playAllBtn.addEventListener('click', function(){
+      allPlaying = !allPlaying;
+      playAllBtn.textContent = allPlaying ? (isZh ? '❚❚ 全部暂停' : '❚❚ Pause All') : (isZh ? '▶ 全部播放' : '▶ Play All');
+      playAllBtn.setAttribute('aria-selected', allPlaying ? 'true' : 'false');
+      cards.forEach(function(c){ if (!c.hidden) setCard(c, allPlaying); });
+    });
+  }
+  cards.forEach(function(c){
+    var box = c.querySelector('.media'), v = c.querySelector('video'), pbtn = c.querySelector('[data-gplay]'), mbtn = c.querySelector('[data-gmute]'), lbtn = c.querySelector('[data-glive]');
+    function toggle(){ setCard(c, v.paused); }
+    box.addEventListener('click', function(e){ if (!e.target.closest('button')) toggle(); });
+    if (pbtn) pbtn.addEventListener('click', toggle);
+    if (mbtn) mbtn.addEventListener('click', function(){
+      if (!v.getAttribute('src')) toggle();
+      v.muted = !v.muted;
+      if (v.paused) toggle();
+      mbtn.textContent = v.muted ? (isZh ? '🔇 开声音' : '🔇 Unmute') : (isZh ? '🔊 有声中' : '🔊 Sound On');
+      mbtn.classList.toggle('aud-on', !v.muted);
+    });
+    if (lbtn) lbtn.addEventListener('click', function(){
+      lfr.src = 'demos/H79_ref.html';
+      lmod.hidden = false;
+    });
+  });
+})();
+</script></body></html>

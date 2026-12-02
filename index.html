@@ -1,0 +1,2120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f5f1">
+<title>AnimCodeBench: Grading Animation Code at Exact Moments in a Motion Harness</title>
+<meta name="description" content="AnimCodeBench grades executable animation code across 11 browser stacks (100 core tasks: 70 public Harbor / 30 private holdout) using a deterministic virtual-clock motion harness, Zero-Input Control C0, and Verifier v2.1.">
+<link rel="canonical" href="https://animcodebench.github.io/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AnimCodeBench">
+<meta property="og:url" content="https://animcodebench.github.io/">
+<meta property="og:title" content="AnimCodeBench: Grading Animation Code at Exact Moments in a Motion Harness">
+<meta property="og:description" content="100 executable animation tasks across 11 stacks, deterministic virtual-clock motion harness, Zero-Input Control C0, and Verifier v2.1.">
+<meta property="og:image" content="https://animcodebench.github.io/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://animcodebench.github.io/assets/social-card.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20aria-hidden%3D%22true%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20rx%3D%2214%22%20fill%3D%22%230b1012%22%20stroke%3D%22%23186f71%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2221%22%20fill%3D%22none%22%20stroke%3D%22rgba%28202%2C211%2C214%2C0.22%29%22%20stroke-width%3D%221.8%22%20stroke-dasharray%3D%224%204%22/%3E%3Cpath%20d%3D%22M%2018%2016%20A%2021%2021%200%201%201%2014%2043%22%20fill%3D%22none%22%20stroke%3D%22%2383cec6%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M%2019%2025%20L%2012%2032%20L%2019%2039%22%20fill%3D%22none%22%20stroke%3D%22%23edf1f0%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M%2045%2025%20L%2052%2032%20L%2045%2039%22%20fill%3D%22none%22%20stroke%3D%22%23edf1f0%22%20stroke-width%3D%222.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpolygon%20points%3D%2228%2C23%2042%2C32%2028%2C41%22%20fill%3D%22%2383cec6%22/%3E%3C/svg%3E">
+<style>
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./assets/fonts/InstrumentSans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --font: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --page-width: 1260px;
+  --bg: #f6f5f1;
+  --surface: #eeeee9;
+  --surface-raised: #fcfbf8;
+  --text: #222a2e;
+  --muted: #59666e;
+  --accent: #186f71;
+  --iris: #5a609b;
+  --line: #d4d9d6;
+  --ui-rule: rgba(34, 42, 46, 0.09);
+  --accent-line: #7caaa5;
+  --accent-tint: #e2eeea;
+  --iris-tint: rgba(90, 96, 155, 0.11);
+  --hover: #e9edeb;
+  --on-accent: #ffffff;
+  --pass: #256f62;
+  --fail: #935742;
+  --film-bg: #0b1012;
+  --film-text: #edf1f0;
+  --film-muted: #cad3d6;
+}
+:root[data-theme="dark"] {
+  --bg: #15191d;
+  --surface: #1a2025;
+  --surface-raised: #20282e;
+  --text: #e8ecec;
+  --muted: #abb5bb;
+  --accent: #83cec6;
+  --iris: #b1b8e4;
+  --line: #333e45;
+  --ui-rule: rgba(232, 236, 236, 0.10);
+  --accent-line: #507e7a;
+  --accent-tint: #1e3335;
+  --iris-tint: rgba(177, 184, 228, 0.14);
+  --hover: #242e33;
+  --on-accent: #102022;
+  --pass: #76bca7;
+  --fail: #d58e79;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 16px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+::selection { background: var(--accent); color: var(--on-accent); }
+
+.wrap { width: min(var(--page-width), calc(100% - 96px)); margin-inline: auto; }
+@media (max-width: 960px) { .wrap { width: calc(100% - 40px); } }
+@media (max-width: 560px) { .wrap { width: calc(100% - 28px); } }
+
+/* ==================== SITE HEADER (FRONTIERVIDEO CHROME) ==================== */
+.site-header {
+  position: sticky; top: 0; z-index: 80;
+  height: 76px; background: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: height 180ms var(--ease), border-color 180ms;
+}
+.site-header.is-scrolled { height: 64px; border-bottom-color: var(--ui-rule); }
+.header-inner {
+  height: 100%; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 24px;
+}
+@media (max-width: 960px) {
+  .header-inner { display: flex; justify-content: space-between; }
+  .site-nav { display: none !important; }
+}
+.brand {
+  justify-self: start; display: inline-flex; align-items: center; gap: 10px;
+  font: 500 18px/1.2 var(--font); letter-spacing: -.015em; color: var(--text);
+}
+.brand-mark { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+.brand-accent { color: var(--accent); }
+.site-nav { justify-self: center; display: flex; align-items: center; gap: 6px; }
+.site-nav a {
+  padding: 8px 13px; border-radius: 8px; color: var(--muted);
+  font: 400 14.5px/1.2 var(--font); transition: color 160ms, background 160ms;
+}
+.site-nav a:hover { color: var(--accent); background: var(--hover); }
+.site-nav a[aria-current="page"] { color: var(--accent); background: var(--accent-tint); font-weight: 500; }
+.header-actions { justify-self: end; display: flex; align-items: center; gap: 4px; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 40px; height: 40px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+  transition: color 160ms, background 160ms;
+}
+.icon-btn:hover { color: var(--accent); background: var(--hover); }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ==================== SPLIT HERO ==================== */
+.hero { padding: 48px 0 28px; }
+.hero-topline {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-bottom: 34px; font: 400 12.5px/1.4 var(--mono); color: var(--muted);
+}
+.status-chip { display: inline-flex; align-items: center; gap: 8px; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.hero-topline a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); transition: color 160ms; }
+.hero-topline a:hover { color: var(--accent); }
+.hero-grid {
+  display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.16fr);
+  align-items: center; gap: clamp(36px, 5vw, 72px);
+}
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; gap: 36px; } }
+.hero h1 { margin: 0; font-weight: 400; }
+.hero-name {
+  display: block; font-size: clamp(3.15rem, 4.9vw, 4.45rem);
+  font-weight: 600; line-height: 1; letter-spacing: -.05em; white-space: nowrap;
+}
+.hero-name span { color: var(--accent); }
+.hero-scrubber { display: flex; align-items: center; width: 128px; height: 8px; margin: 22px 0; }
+.hero-scrubber-track { position: relative; flex: 1; height: 2px; border-radius: 2px; background: var(--line); }
+.hero-scrubber-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: left; animation: sweep 1.1s .2s var(--ease) both; }
+.hero-scrubber-head { position: absolute; top: 50%; left: 100%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--accent); animation: head 1.1s .2s var(--ease) both; }
+@keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes head { from { left: 0; } to { left: 100%; } }
+.hero-topic {
+  display: block; font-size: clamp(1.32rem, 1.9vw, 1.7rem);
+  font-weight: 400; line-height: 1.35; letter-spacing: -.025em;
+}
+.hero-topic span { display: block; color: var(--muted); }
+
+.hero-tracks { display: flex; gap: 36px; margin: 28px 0 0; padding: 0; list-style: none; }
+.hero-tracks a { display: flex; flex-direction: column; gap: 5px; padding: 4px 0; }
+.track-name { display: inline-flex; align-items: center; gap: 8px; font: 500 15px/1.3 var(--font); transition: color 160ms; }
+.track-name svg { width: 12px; height: 12px; color: var(--muted); transition: transform 180ms var(--ease), color 180ms; }
+.hero-tracks a:hover .track-name { color: var(--accent); }
+.hero-tracks a.is-iris:hover .track-name { color: var(--iris); }
+.hero-tracks a:hover svg { color: currentColor; transform: translate(2px, -2px); }
+.track-note { font: 400 13px/1.4 var(--font); color: var(--muted); }
+
+.hero-actions { display: flex; align-items: center; gap: 26px; margin-top: 28px; flex-wrap: wrap; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 22px; min-height: 48px; padding: 12px 20px;
+  border-radius: 8px; background: var(--accent); color: var(--on-accent);
+  font: 500 15px/1.2 var(--font); border: 0; transition: box-shadow 180ms, filter 180ms;
+}
+.btn-primary:hover { filter: brightness(1.05); box-shadow: 0 6px 18px -10px var(--accent); }
+.btn-primary svg, .link-arrow svg { width: 18px; height: 18px; transition: transform 180ms var(--ease); }
+.btn-primary:hover svg, .link-arrow:hover svg { transform: translateX(4px); }
+.link-arrow {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  font: 400 15px/1.2 var(--font); color: var(--muted); transition: color 160ms;
+}
+.link-arrow:hover { color: var(--accent); }
+
+/* Right Hero: Full-Bleed Cinema Film Player (Inline Playback!) */
+.intro-figure { margin: 0; }
+.intro-film {
+  position: relative; overflow: hidden; aspect-ratio: 16 / 9;
+  border-radius: 14px; background: #07090d;
+  box-shadow: 0 22px 54px -32px rgba(0, 0, 0, 0.58);
+}
+.intro-film video { display: block; width: 100%; height: 100%; object-fit: cover; background: #07090d; }
+.intro-play {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 999px;
+  color: #fff; background: rgba(7, 9, 13, 0.68);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font: 500 14px/1 var(--font); white-space: nowrap;
+  transition: background 180ms, transform 180ms var(--ease);
+}
+.intro-play:hover { background: rgba(7, 9, 13, 0.88); transform: translateX(-50%) translateY(-1px); }
+.intro-play-time { color: rgba(255, 255, 255, 0.62); font: 400 12px/1 var(--mono); }
+.intro-caption {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 12px; font: 400 12.5px/1.4 var(--font); color: var(--muted);
+}
+.intro-caption a { color: var(--muted); transition: color 150ms; }
+.intro-caption a:hover { color: var(--accent); }
+
+/* Quiet Typographic 11-Stack Strip */
+.stack-band {
+  margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--ui-rule);
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px;
+}
+.stack-band-label { font: 400 11.5px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.stack-band-items { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 400 13.5px/1.4 var(--font); color: var(--muted); }
+
+/* ==================== CHAPTERS ==================== */
+.chapter { padding: clamp(68px, 7vw, 96px) 0 0; }
+.section-heading {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px 32px; margin-bottom: 34px;
+}
+.chapter-title { display: flex; align-items: baseline; gap: 14px; }
+.chapter-index { color: var(--muted); font: 400 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.chapter h2 { margin: 0; font: 500 clamp(1.65rem, 2.4vw, 2.15rem)/1.16 var(--font); letter-spacing: -.028em; }
+.section-intro { margin: 0; max-width: 440px; font: 400 15px/1.55 var(--font); color: var(--muted); }
+
+/* ==================== CH. 01 LEADERBOARD (ONE-SCREEN COMPACT TABLE) ==================== */
+#leaderboard.chapter { padding-top: 22px; }
+.lb-topbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px 18px; margin-bottom: 6px;
+}
+#leaderboard h2 { font-size: clamp(1.25rem, 1.7vw, 1.5rem); }
+.lb-forms {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  padding: 0; margin: 0;
+}
+.form-family { display: flex; flex: none; align-items: center; gap: 2px; padding-left: 8px; border-left: 1px solid var(--line); }
+.form-family:first-child { padding-left: 0; border-left: 0; }
+.family-label { margin-right: 4px; font: 500 11px/1 var(--font); color: var(--accent); }
+.form-family.is-iris .family-label { color: var(--iris); }
+.form-family.is-muted .family-label { color: var(--muted); }
+.lb-forms button {
+  flex: none; white-space: nowrap; min-height: 26px; padding: 3px 9px;
+  border: 0; border-radius: 5px; background: transparent; color: var(--muted);
+  font: 400 12px/1.2 var(--font); transition: color 150ms, background 150ms;
+}
+.lb-forms button:hover { background: var(--hover); color: var(--text); }
+.lb-forms button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+.lb-forms .is-iris button[aria-pressed="true"] { background: var(--iris-tint); color: var(--iris); }
+
+.lb-readout {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 6px; font: 400 11.5px/1.3 var(--font); color: var(--muted);
+}
+.lb-toggle-all {
+  padding: 0; border: 0; background: none; color: var(--accent); font: 500 11.5px/1.2 var(--font);
+}
+.lb-toggle-all:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lb-table-wrap { overflow-x: auto; }
+.lb-table {
+  width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; text-align: right;
+}
+.lb-table thead th {
+  height: 27px; padding: 3px 10px; background: var(--surface);
+  color: var(--muted); font: 500 11px/1.2 var(--font); white-space: nowrap;
+}
+.lb-table thead th:first-child { text-align: left; padding-left: 12px; border-radius: 6px 0 0 6px; }
+.lb-table thead th:last-child { border-radius: 0 6px 6px 0; }
+.lb-table thead th.is-sort { cursor: pointer; user-select: none; }
+.lb-table thead th.is-sort:hover { color: var(--accent); }
+.lb-table tbody th, .lb-table tbody td {
+  height: 26px; padding: 2px 10px; border-bottom: 1px solid var(--ui-rule); vertical-align: middle;
+}
+.lb-table tbody th { text-align: left; padding-left: 12px; font: 500 12.5px/1.15 var(--font); color: var(--text); }
+.lb-table tbody td { font: 400 11.5px/1.15 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.lb-table tbody td.is-strong { color: var(--text); font-weight: 500; }
+.lb-table tbody tr:hover { background: color-mix(in srgb, var(--board-c, var(--accent)) 4%, transparent); }
+.lb-table tbody tr.is-leader { background: color-mix(in srgb, var(--board-c, var(--accent)) 6%, transparent); }
+.lb-table tbody tr.is-leader th { box-shadow: inset 2px 0 var(--board-c, var(--accent)); }
+
+.m-cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.m-rank { flex: 0 0 17px; font: 400 10.5px/1 var(--mono); color: var(--muted); }
+.m-logo { width: 16px; height: 16px; flex: 0 0 16px; display: grid; place-items: center; }
+.m-logo svg { width: 14px; height: 14px; }
+.m-id { display: flex; flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
+.m-name { display: inline-flex; align-items: center; gap: 5px; font: 500 12.5px/1.15 var(--font); color: var(--text); }
+.m-tag {
+  display: inline-block; padding: 1px 5px; border-radius: 999px;
+  font: 500 9px/1.2 var(--mono); letter-spacing: .01em;
+  background: var(--accent-tint); color: var(--accent);
+}
+.m-tag.is-pilot { background: var(--iris-tint); color: var(--iris); }
+.m-sub { font: 400 10.5px/1.15 var(--font); color: var(--muted); }
+
+.meter-cell { display: flex; align-items: center; gap: 9px; }
+.meter-track {
+  flex: 1; height: 5px; border-radius: 3px; overflow: hidden;
+  background: color-mix(in srgb, var(--bar-c, #186f71) 14%, transparent);
+}
+.meter-track > span { display: block; height: 100%; border-radius: inherit; background: var(--bar-c, #186f71); }
+.meter-num { display: flex; flex-direction: row; align-items: baseline; justify-content: flex-end; gap: 5px; min-width: 126px; white-space: nowrap; }
+.meter-val { font: 600 12.5px/1 var(--mono); letter-spacing: -.02em; color: var(--text); }
+.meter-ci { font: 400 10px/1 var(--mono); color: var(--muted); margin-top: 0; }
+
+.lb-footnote { margin: 6px 0 0; font: 400 11px/1.4 var(--font); color: var(--muted); max-width: 1160px; }
+.charts-panel { margin-top: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); }
+.charts-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.charts-tabs button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font: 500 12.5px/1.2 var(--font); }
+.charts-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+
+/* ==================== CH. 02 HIGHLIGHTS (PURE HAIRLINE EDITORIAL) ==================== */
+.hl-head {
+  display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: end; gap: clamp(28px, 5vw, 72px); margin-bottom: 42px;
+}
+@media (max-width: 1020px) { .hl-head { grid-template-columns: 1fr; } }
+.hl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-left: 1px solid var(--line); }
+@media (max-width: 600px) { .hl-stats { grid-template-columns: repeat(2, 1fr); row-gap: 18px; } }
+.hl-stats > div { display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 2px 20px; border-right: 1px solid var(--line); }
+.hl-stats > div:last-child { border-right: 0; }
+.hl-stats dd { order: -1; margin: 0; font: 400 clamp(2rem, 1.5rem + 1.3vw, 2.65rem)/1 var(--mono); letter-spacing: -.04em; color: var(--text); }
+.hl-stats dd small { font-size: .5em; color: var(--muted); margin-left: 2px; }
+.hl-stats dt { color: var(--muted); font: 400 13px/1.4 var(--font); max-width: 15ch; }
+
+.hl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+@media (max-width: 1020px) { .hl-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .hl-grid { grid-template-columns: 1fr; } }
+.hl-card {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  padding: 28px 24px 26px; border-top: 1px solid var(--line);
+}
+.hl-card + .hl-card { border-left: 1px solid var(--line); }
+.hl-card:first-child { padding-left: 0; }
+@media (max-width: 1020px) { .hl-card:nth-child(3) { border-left: 0; padding-left: 0; } }
+@media (max-width: 560px) { .hl-card { border-left: 0 !important; padding-left: 0 !important; } }
+.hl-card::before {
+  content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1.5px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left;
+  transition: transform 380ms var(--ease);
+}
+.hl-card:hover::before { transform: scaleX(1); }
+.hl-art { width: 100%; max-width: 224px; height: auto; margin-bottom: 12px; color: var(--muted); }
+.hl-kicker { font: 500 11.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.hl-card h3 { margin: 4px 0 0; font: 500 19px/1.25 var(--font); letter-spacing: -.018em; }
+.hl-card p { margin: 0; font: 400 14.5px/1.6 var(--font); color: var(--muted); }
+
+/* ==================== CH. 03 TWO TRACKS & CINEMA SHOWCASE WALL ==================== */
+.track-panel {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start; gap: 44px;
+}
+.track-panel + .track-panel { margin-top: 44px; padding-top: 44px; border-top: 1px solid var(--ui-rule); }
+@media (max-width: 1020px) { .track-panel { grid-template-columns: 1fr; gap: 24px; } }
+.track-panel.is-video { --fc: var(--accent); --ftint: var(--accent-tint); }
+.track-panel.is-text { --fc: var(--iris); --ftint: var(--iris-tint); }
+.track-main h3 { margin: 0; font: 500 22px/1.25 var(--font); letter-spacing: -.02em; }
+.track-main p { margin: 10px 0 18px; font: 400 14.5px/1.58 var(--font); color: var(--muted); }
+.track-main a { display: inline-flex; align-items: center; gap: 8px; color: var(--fc); font: 500 14px/1.3 var(--font); }
+.track-main a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.track-flow {
+  display: grid; grid-template-columns: minmax(0, 1fr) 26px 136px 26px minmax(0, 1fr);
+  align-items: center; gap: 0; margin: 0;
+}
+@media (max-width: 780px) { .track-flow { grid-template-columns: 1fr; gap: 14px; } .flow-conn { display: none; } }
+.flow-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.flow-label { font: 400 12px/1 var(--font); color: var(--muted); }
+.flow-film {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  background: var(--film-bg); cursor: pointer;
+  box-shadow: 0 6px 18px -10px rgba(0,0,0,0.3);
+  transition: transform 220ms var(--ease), box-shadow 220ms;
+}
+.flow-film:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -18px rgba(0,0,0,0.45); }
+.flow-film img, .flow-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.flow-film video { opacity: 0; transition: opacity 200ms; }
+.flow-film:hover video { opacity: 1; }
+.flow-brief {
+  aspect-ratio: 16 / 9; border-radius: 10px; padding: 18px 20px;
+  background: var(--ftint); display: flex; flex-direction: column; justify-content: space-between;
+}
+.brief-kind { font: 500 12px/1 var(--font); color: var(--fc); }
+.brief-prompt { font: 400 clamp(15px, 1.4vw, 18px)/1.36 var(--font); letter-spacing: -.015em; color: var(--text); }
+.brief-spec { display: flex; gap: 14px; font: 400 12px/1 var(--mono); color: var(--muted); }
+.flow-conn { text-align: center; color: var(--fc); opacity: .7; margin-top: 22px; font-size: 16px; }
+.agent-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 20px; }
+.agent-steps { font: 400 11px/1 var(--font); color: var(--muted); white-space: nowrap; }
+
+/* 4x3 Cinema Screening Wall */
+.wall-bar {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  margin: 52px 0 18px; padding-top: 32px; border-top: 1px solid var(--ui-rule);
+}
+.wall-bar h3 { margin: 0; font: 500 18px/1.3 var(--font); letter-spacing: -.015em; }
+.wall-bar-actions { display: flex; align-items: center; gap: 16px; font: 400 13.5px/1.3 var(--font); color: var(--muted); }
+.wall-bar-actions button, .wall-bar-actions a { background: none; border: 0; padding: 0; color: var(--accent); font: 500 13.5px/1.3 var(--font); }
+.wall-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1060px) { .wall-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .wall-grid { grid-template-columns: 1fr; } }
+.tile {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  background: var(--film-bg); cursor: pointer;
+  transition: transform 220ms var(--ease), box-shadow 220ms;
+}
+.tile:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -18px rgba(0,0,0,0.48); }
+.tile img, .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile video { opacity: 0; transition: opacity 220ms; }
+.tile.is-playing video, .tile:hover video { opacity: 1; }
+.tile::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, transparent 42%, rgba(11,16,18,0.82) 100%);
+}
+.tile-cap {
+  position: absolute; left: 11px; right: 11px; bottom: 9px; z-index: 3;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  color: #edf1f0; font: 500 12.5px/1.25 var(--font);
+}
+.tile-cap span { color: #83cec6; font: 400 11px/1 var(--mono); }
+.tile.is-native .tile-cap span { color: #c7cdf2; }
+.tile-cap small { color: rgba(237,241,240,0.68); font: 400 10.5px/1 var(--mono); }
+
+/* ==================== CH. 04 EVALUATION, LIVE HARNESS & VERIFIER V2.1 ==================== */
+.ev-protocol {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 32px; padding: 0; list-style: none;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+@media (max-width: 900px) { .ev-protocol { grid-template-columns: repeat(2, 1fr); } }
+.ev-protocol li { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.ev-protocol li + li { border-left: 1px solid var(--line); }
+.ev-protocol li:first-child { padding-left: 0; }
+@media (max-width: 900px) { .ev-protocol li:nth-child(3) { border-left: 0; padding-left: 0; } }
+.ev-protocol b { font: 500 15px/1.2 var(--font); display: flex; align-items: baseline; gap: 8px; }
+.ev-protocol b span { font: 400 12px/1 var(--mono); color: var(--accent); }
+.ev-protocol small { font: 400 13.5px/1.5 var(--font); color: var(--muted); }
+
+.ev-console {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px; align-items: stretch;
+}
+@media (max-width: 980px) { .ev-console { grid-template-columns: 1fr; } }
+.ev-screen-box { display: flex; flex-direction: column; gap: 12px; }
+.ev-mode-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ev-mode-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ev-mode-tabs button {
+  padding: 6px 12px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font: 400 13px/1.2 var(--font); transition: background 150ms, color 150ms;
+}
+.ev-mode-tabs button:hover { background: var(--hover); color: var(--text); }
+.ev-mode-tabs button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+.ev-viewport {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  background: var(--film-bg); border: 1px solid var(--line);
+}
+.ev-viewport iframe, .ev-viewport video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: var(--film-bg); }
+.ev-screen-note { margin: 0; font: 400 13px/1.5 var(--font); color: var(--muted); }
+
+.ev-evidence {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.ev-ev-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 13px 16px; border-bottom: 1px solid var(--line);
+}
+.ev-ev-head h3 { margin: 0; font: 500 14.5px/1.2 var(--font); }
+.ev-ev-head span { font: 400 11.5px/1 var(--mono); color: var(--accent); }
+.ev-curve-wrap { padding: 14px 16px 8px; border-bottom: 1px solid var(--ui-rule); }
+.ev-curve-wrap svg { width: 100%; height: auto; display: block; }
+.ev-axes { padding: 12px 16px; display: flex; flex-direction: column; gap: 9px; margin: 0; }
+.ev-axes > div { display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; gap: 10px; font: 400 12.5px/1.3 var(--font); }
+.ev-axes dt { color: var(--text); font-weight: 500; }
+.ev-axes dd { margin: 0; height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.ev-axes dd > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.ev-axes dd.is-hit > i { background: var(--fail); }
+.ev-axes span { text-align: right; font: 400 11.5px/1 var(--mono); color: var(--muted); }
+.ev-ev-foot {
+  margin-top: auto; padding: 11px 16px; border-top: 1px solid var(--ui-rule);
+  font: 400 12px/1.5 var(--font); color: var(--muted);
+}
+
+/* Verifier v2.1 Empirical 4-Column Hairline Strip */
+.v2-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 34px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+@media (max-width: 960px) { .v2-strip { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .v2-strip { grid-template-columns: 1fr; } }
+.v2-col { padding: 22px 20px; }
+.v2-col + .v2-col { border-left: 1px solid var(--line); }
+.v2-col:first-child { padding-left: 0; }
+@media (max-width: 960px) { .v2-col:nth-child(3) { border-left: 0; padding-left: 0; } }
+@media (max-width: 560px) { .v2-col { border-left: 0 !important; padding-left: 0 !important; } }
+.v2-k { font: 500 11px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.v2-v { font: 400 28px/1.15 var(--mono); letter-spacing: -.04em; color: var(--text); margin: 8px 0 6px; }
+.v2-v small { font: 400 12px/1 var(--font); color: var(--muted); margin-left: 4px; }
+.v2-d { font: 400 13.5px/1.55 var(--font); color: var(--muted); margin: 0; }
+
+/* ==================== CITATION & FOOTER ==================== */
+.bib-wrap {
+  padding: 22px 24px; border-radius: 10px; background: var(--surface);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.bib-wrap pre { margin: 0; font: 400 13px/1.65 var(--mono); color: var(--text); overflow-x: auto; }
+.bib-copy {
+  align-self: flex-start; padding: 8px 14px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--surface-raised); color: var(--text); font: 500 13px/1 var(--font);
+  transition: border-color 150ms, color 150ms;
+}
+.bib-copy:hover { border-color: var(--accent); color: var(--accent); }
+
+.site-footer {
+  margin-top: 76px; padding: 28px 0 42px; border-top: 1px solid var(--ui-rule);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  font: 400 13.5px/1.5 var(--font); color: var(--muted);
+}
+.footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+.footer-links a { color: var(--muted); transition: color 150ms; }
+.footer-links a:hover { color: var(--accent); }
+
+/* ==================== DARK CINEMA BAND + BLIND MOTION CHALLENGE (REELCODEBENCH INSPIRED) ==================== */
+.dark-band {
+  margin-top: clamp(68px, 7vw, 96px);
+  padding: clamp(64px, 6vw, 88px) 0;
+  background: #0d0f13;
+  color: #edf1f0;
+  border-top: 1px solid #222830;
+  border-bottom: 1px solid #222830;
+}
+.dark-band .chapter-index { color: #83cec6; }
+.dark-band h2 { color: #ffffff; margin: 0; font: 500 clamp(1.65rem, 2.4vw, 2.15rem)/1.16 var(--font); letter-spacing: -.028em; }
+.dark-band .section-intro { color: #a4b0b8; }
+.dark-band .wall-bar { margin-top: 0; padding-top: 0; border-top: 0; }
+.dark-band .wall-bar h3 { color: #edf1f0; }
+.dark-band .wall-bar-actions button, .dark-band .wall-bar-actions a { color: #83cec6; }
+.dark-band .tile { outline: 1px solid rgba(255,255,255,0.09); }
+.dark-band .tile:hover { outline-color: #83cec6; }
+
+/* Blind A/B Motion Challenge */
+.guess-box {
+  margin-top: 52px; padding: 28px; border-radius: 16px;
+  background: #14181f; border: 1px solid #262e38;
+}
+.guess-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+.guess-kicker { font: 500 11.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #83cec6; margin: 0 0 8px; }
+.guess-head h3 { margin: 0 0 6px; font: 500 22px/1.2 var(--font); letter-spacing: -.02em; color: #fff; }
+.guess-sub { margin: 0; color: #a4b0b8; font: 400 14.5px/1.5 var(--font); max-width: 640px; }
+.guess-score { text-align: right; color: #a4b0b8; font: 400 12.5px/1.3 var(--font); min-width: 130px; }
+.guess-score b { display: block; font: 500 28px/1 var(--mono); color: #83cec6; letter-spacing: -.03em; margin-bottom: 3px; }
+.guess-case-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.guess-pill {
+  padding: 5px 11px; border-radius: 999px; border: 1px solid #2c3540; background: #0d1015;
+  color: #a4b0b8; font: 400 12px/1.2 var(--mono); transition: all 150ms;
+}
+.guess-pill:hover { border-color: #83cec6; color: #edf1f0; }
+.guess-pill[aria-pressed="true"] { background: #1e3335; border-color: #83cec6; color: #83cec6; font-weight: 500; }
+
+.guess-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 820px) { .guess-grid { grid-template-columns: 1fr; } }
+.g-card { position: relative; display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 0; border: 0; background: none; color: #edf1f0; }
+.g-vbox {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  background: #07090d; outline: 1px solid #2b3440; transition: outline-color 160ms, transform 160ms var(--ease);
+}
+.g-card.is-ref .g-vbox { outline: 2px solid #83cec6; }
+button.g-card:not(:disabled):hover .g-vbox { outline: 2px solid #edf1f0; transform: translateY(-2px); }
+button.g-card.is-win .g-vbox { outline: 3px solid #34d399; }
+button.g-card.is-lose .g-vbox { outline: 2px solid #935742; opacity: 0.85; }
+.g-vbox video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-lab {
+  position: absolute; left: 10px; top: 10px; z-index: 2; padding: 4px 10px; border-radius: 999px;
+  background: rgba(11,16,18,0.78); color: #fff; font: 500 12px/1.2 var(--mono); backdrop-filter: blur(6px);
+}
+.g-card.is-ref .g-lab { background: #186f71; }
+button.g-card.is-chosen .g-lab { background: #fff; color: #0d0f13; }
+.g-reveal { min-height: 36px; font: 400 13px/1.4 var(--font); color: #a4b0b8; }
+.g-reveal b { display: block; color: #fff; font: 500 14.5px/1.3 var(--font); }
+.g-card.is-win .g-reveal span { color: #6ee7b7; }
+.g-card.is-lose .g-reveal span { color: #f0a48e; }
+
+.vctl { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.vctl-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid #333e45;
+  background: #1d242c; color: #edf1f0; display: grid; place-items: center; flex: none;
+}
+.vctl-btn:hover { border-color: #83cec6; color: #83cec6; }
+.vctl input[type="range"] { flex: 1; accent-color: #83cec6; cursor: pointer; }
+.vctl-t { font: 400 12px/1 var(--mono); color: #a4b0b8; min-width: 84px; text-align: right; }
+
+.guess-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #242b34; flex-wrap: wrap; }
+.guess-msg { margin: 0; font: 400 14.5px/1.45 var(--font); color: #d5dce0; }
+.guess-msg .ok { color: #6ee7b7; font-weight: 500; }
+.guess-msg .no { color: #f0a48e; font-weight: 500; }
+.guess-next {
+  padding: 9px 18px; border-radius: 999px; border: 0; background: #83cec6; color: #0b1617;
+  font: 500 13.5px/1 var(--font); transition: filter 150ms;
+}
+.guess-next:hover { filter: brightness(1.08); }
+
+/* Native SVG Pareto Frontier Panel inside Leaderboard */
+.pareto-panel { margin-top: 12px; padding: 20px 22px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); }
+.pareto-svg { width: 100%; height: auto; display: block; }
+.pareto-note { margin: 10px 0 0; font: 400 12.5px/1.5 var(--font); color: var(--muted); }
+
+/* ==================== V5 FULL-BLEED 100VH CINEMA HERO & FLOATING NAV ==================== */
+.site-header.over-hero {
+  position: fixed; inset: 0 0 auto 0; background: transparent; border-bottom-color: transparent;
+}
+.site-header.over-hero:not(.is-scrolled) .brand,
+.site-header.over-hero:not(.is-scrolled) .site-nav a,
+.site-header.over-hero:not(.is-scrolled) .icon-btn { color: rgba(255,255,255,0.88); }
+.site-header.over-hero:not(.is-scrolled) .site-nav a[aria-current="page"] { background: rgba(131,206,198,0.18); color: #83cec6; }
+.site-header.over-hero:not(.is-scrolled) .site-nav a:hover,
+.site-header.over-hero:not(.is-scrolled) .icon-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.site-header.over-hero.is-scrolled {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom-color: var(--ui-rule);
+}
+
+.cinema-hero {
+  position: relative; min-height: 82vh; min-height: 82svh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #07090d; color: #fff; text-align: center;
+}
+.cinema-hero-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.03); filter: saturate(1.16) contrast(1.06);
+}
+.cinema-hero-shade {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 82% 64% at 50% 44%, rgba(7,10,14,0.34) 0%, rgba(7,10,14,0.62) 60%, rgba(7,10,14,0.88) 100%),
+    linear-gradient(180deg, rgba(7,10,14,0.48) 0%, transparent 24%, transparent 74%, rgba(11,13,17,0.96) 100%);
+}
+.cinema-hero-inner {
+  position: relative; z-index: 3; max-width: 980px; padding: 92px 24px 66px;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(13, 18, 24, 0.56); border: 1px solid rgba(131, 206, 198, 0.32);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font: 400 12px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: #83cec6;
+  margin-bottom: 24px;
+}
+.hero-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; animation: pulseDot 2s infinite; }
+@keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+.cinema-hero h1 { margin: 0; font-weight: 400; }
+.cinema-ttl {
+  display: block; font: 600 clamp(50px, 7.6vw, 96px)/0.98 var(--font);
+  letter-spacing: -.045em; color: #ffffff;
+  text-shadow: 0 12px 44px rgba(0, 0, 0, 0.55);
+}
+.cinema-ttl span { color: #83cec6; }
+.cinema-sub {
+  display: block; margin: 20px auto 0; max-width: 740px;
+  font: 400 clamp(18px, 2.25vw, 25px)/1.32 var(--font); letter-spacing: -.018em; color: rgba(240, 244, 246, 0.9);
+}
+.cinema-meta {
+  margin: 18px auto 0; font: 400 13.5px/1.5 var(--mono); color: rgba(202, 211, 214, 0.78);
+}
+.cinema-btns {
+  margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: center; gap: 11px;
+}
+.cbtn {
+  display: inline-flex; align-items: center; gap: 9px; padding: 12px 22px; border-radius: 999px;
+  background: #ffffff; color: #11161a; font: 500 14.5px/1 var(--font); border: 0;
+  transition: transform 160ms var(--ease), background 160ms, box-shadow 160ms;
+}
+.cbtn:hover { transform: translateY(-2px); background: #e2f5f2; box-shadow: 0 10px 28px -10px rgba(131,206,198,0.65); }
+.cbtn.is-accent { background: #186f71; color: #ffffff; box-shadow: 0 0 0 1px rgba(131,206,198,0.45); }
+.cbtn.is-accent:hover { background: #1f8688; }
+.cbtn.is-ghost {
+  background: rgba(255,255,255,0.09); color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.cbtn.is-ghost:hover { background: rgba(255,255,255,0.18); }
+.cbtn svg { width: 16px; height: 16px; }
+.hero-bg-toggle {
+  position: absolute; right: 24px; bottom: 22px; z-index: 4;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(7,10,14,0.55); color: rgba(255,255,255,0.75);
+  font: 400 11.5px/1 var(--mono); backdrop-filter: blur(6px);
+}
+.hero-bg-toggle:hover { color: #fff; border-color: #83cec6; }
+.scroll-cue {
+  position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 4;
+  width: 24px; height: 38px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.42);
+}
+.scroll-cue span {
+  position: absolute; left: 50%; top: 8px; width: 3px; height: 7px; margin-left: -1.5px;
+  border-radius: 2px; background: #83cec6; animation: scue 1.8s infinite;
+}
+@keyframes scue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(11px); } }
+
+/* Dark Architectural 4-Column KPI Strip Flush Under Hero */
+.hero-kpi-strip {
+  background: #0b0d11; color: #edf1f0; border-top: 1px solid #1e242c; border-bottom: 1px solid #1e242c;
+}
+.hero-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 780px) { .hero-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+.hero-kpi-grid > div { padding: 20px 22px; border-left: 1px solid #1e242c; }
+.hero-kpi-grid > div:first-child { border-left: 0; padding-left: 0; }
+@media (max-width: 780px) { .hero-kpi-grid > div:nth-child(3) { border-left: 0; padding-left: 0; } }
+.hero-kpi-grid b { display: block; font: 500 clamp(28px, 3vw, 40px)/1 var(--mono); letter-spacing: -.04em; color: #ffffff; }
+.hero-kpi-grid b small { font-size: .48em; color: #83cec6; margin-left: 3px; }
+.hero-kpi-grid span { display: block; margin-top: 7px; font: 400 13px/1.4 var(--font); color: #96a4ad; }
+
+/* Vibrant Compact Vertical Column Bar Chart (Fits One Screen with Full Table!) */
+.vbar-card {
+  margin-bottom: 8px; padding: 8px 12px 6px; border-radius: 10px;
+  background: var(--surface-raised); border: 1px solid var(--line); overflow-x: auto;
+}
+.vbars {
+  position: relative; display: flex; gap: 7px; align-items: flex-end;
+  min-width: 720px; padding: 8px 4px 0 26px;
+}
+.vbar-gridline {
+  position: absolute; left: 26px; right: 0; border-top: 1px dashed var(--ui-rule); pointer-events: none;
+}
+.vbar-gridline em {
+  position: absolute; left: -26px; top: -5px; font: 400 9.5px/1 var(--mono); color: var(--muted); font-style: normal;
+}
+.vcol { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; position: relative; z-index: 2; }
+.vwrap { width: 100%; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
+.vbar {
+  position: relative; width: min(42px, 84%); border-radius: 5px 5px 2px 2px;
+  display: flex; justify-content: center; padding-top: 4px;
+  transition: height 450ms var(--ease), filter 150ms, transform 150ms;
+}
+.vcol:hover .vbar { filter: brightness(1.09); transform: translateY(-2px); }
+.vbar span { color: #ffffff; font: 600 10px/1 var(--mono); text-shadow: 0 1px 2px rgba(0,0,0,0.28); }
+.vbar.is-short { padding-top: 0; }
+.vbar.is-short span { position: absolute; bottom: calc(100% + 2px); color: var(--text); text-shadow: none; font-size: 9.5px; }
+.vlogo {
+  width: 18px; height: 18px; margin-top: 4px; border-radius: 4px;
+  background: var(--surface); border: 1px solid var(--line);
+  display: grid; place-items: center;
+}
+.vlogo svg { width: 11px; height: 11px; }
+.vname {
+  margin-top: 2px; font: 500 10px/1.15 var(--font); color: var(--text);
+  text-align: center; max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vsub { font: 400 8.5px/1.15 var(--mono); color: var(--muted); text-align: center; }
+
+/* Live Real-Time Probe Triptych HUD Badges */
+.triptych-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+@media (max-width: 900px) { .triptych-live { grid-template-columns: 1fr; } }
+.tp-card { display: flex; flex-direction: column; gap: 9px; }
+.tp-box {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 11px; overflow: hidden;
+  background: #07090d; border: 1px solid var(--line);
+  box-shadow: 0 14px 34px -20px rgba(0,0,0,0.45);
+}
+.tp-box video, .tp-box iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+.tp-hud {
+  position: absolute; left: 10px; right: 10px; top: 10px; z-index: 4;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none;
+}
+.tp-chip {
+  padding: 4px 9px; border-radius: 999px; background: rgba(7,10,14,0.8); color: #edf1f0;
+  font: 500 11px/1.2 var(--mono); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.16);
+  transition: background 180ms, border-color 180ms, color 180ms, transform 180ms;
+}
+.tp-chip.is-pass { background: rgba(20, 110, 82, 0.92); border-color: #34d399; color: #fff; }
+.tp-chip.is-fail { background: rgba(168, 42, 42, 0.94); border-color: #fb7185; color: #fff; transform: scale(1.04); }
+.tp-cap { font: 500 14.5px/1.3 var(--font); color: var(--text); }
+.tp-cap small { display: block; font: 400 13px/1.4 var(--font); color: var(--muted); margin-top: 2px; }
+.vctl-light { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 20px; }
+.vctl-light button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); display: grid; place-items: center; flex: none; }
+.vctl-light input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+.vctl-light .vctl-t { color: var(--muted); }
+
+/* ==================== LIGHTBOX MODAL ==================== */
+dialog.lb-modal {
+  width: min(1040px, calc(100vw - 32px)); padding: 0; border: 1px solid #333e45;
+  border-radius: 12px; background: #0b1012; color: #edf1f0; overflow: hidden;
+}
+dialog.lb-modal::backdrop { background: rgba(7, 10, 13, 0.82); backdrop-filter: blur(8px); }
+.lb-mhead { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid rgba(202,211,214,0.16); }
+.lb-mhead strong { font: 500 15.5px/1.3 var(--font); }
+.lb-mhead small { display: block; font: 400 12px/1.3 var(--mono); color: #cad3d6; margin-top: 2px; }
+.lb-mclose { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(202,211,214,0.28); background: transparent; color: #edf1f0; font-size: 18px; }
+.lb-mvid { width: 100%; max-height: 74dvh; display: block; background: #000; }
+.lb-mfoot { display: flex; justify-content: space-between; align-items: center; padding: 11px 18px; font: 400 12.5px/1.3 var(--font); color: #cad3d6; border-top: 1px solid rgba(202,211,214,0.14); }
+.lb-mfoot a { color: #83cec6; }
+
+/* ==================== PEARL-EDITORIAL ARENA V6 DESIGN SYSTEM ==================== */
+:root {
+  --bg: #f8f9fb;
+  --surface: #f1f4f8;
+  --surface-raised: #ffffff;
+  --text: #111827;
+  --muted: #64748b;
+  --accent: #0f766e;
+  --iris: #4f46e5;
+  --line: #e5e7eb;
+  --ui-rule: rgba(15, 23, 42, 0.07);
+  --accent-line: #5eead4;
+  --accent-tint: #ecfdf5;
+  --iris-tint: #eef2ff;
+  --hover: #f3f4f6;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419;
+  --surface: #161d24;
+  --surface-raised: #1a232b;
+  --text: #eef2f6;
+  --muted: #94a3b8;
+  --accent: #5eead4;
+  --iris: #a5b4fc;
+  --line: #27323d;
+  --ui-rule: rgba(238, 242, 246, 0.08);
+  --accent-tint: rgba(20, 184, 166, 0.14);
+  --iris-tint: rgba(129, 140, 248, 0.15);
+  --hover: #212c36;
+}
+.site-header {
+  height: 58px !important;
+  background: color-mix(in srgb, var(--surface-raised) 92%, transparent) !important;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line) !important;
+}
+.site-header.over-hero { position: sticky !important; }
+.header-inner { grid-template-columns: auto 1fr auto !important; gap: 22px !important; }
+.brand { gap: 9px !important; font: 600 15.5px/1.1 var(--font) !important; }
+.brand-sub { display: block; font: 400 10.5px/1.1 var(--mono); color: var(--muted); margin-top: 2px; }
+.site-nav { justify-self: start !important; gap: 2px !important; height: 100%; }
+.site-nav a {
+  height: 58px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 0 11px; border-radius: 0 !important; background: transparent !important;
+  font: 500 13px/1 var(--font); color: var(--muted);
+  border-bottom: 2px solid transparent; transition: color 140ms, border-color 140ms;
+}
+.site-nav a:hover { color: var(--text) !important; background: transparent !important; }
+.site-nav a[aria-current="page"] { color: var(--text) !important; border-bottom-color: var(--text); font-weight: 600; }
+.nav-cnt { font: 400 11px/1 var(--mono); color: #94a3b8; }
+.hdr-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-raised); color: var(--text);
+  font: 500 12px/1 var(--font); transition: border-color 140ms, background 140ms;
+}
+.hdr-pill:hover { border-color: var(--text); }
+.hdr-pill.is-dark { background: #111827; color: #fff; border-color: #111827; }
+:root[data-theme="dark"] .hdr-pill.is-dark { background: #5eead4; color: #0b1215; border-color: #5eead4; }
+
+/* ==================== IRIDESCENT PEARL-SWIRL HERO + 6 TILTED MACOS CARDS ==================== */
+.pearl-hero {
+  position: relative; overflow: hidden;
+  padding: 42px 0 38px;
+  background:
+    radial-gradient(ellipse 68% 58% at 14% 22%, rgba(216, 180, 254, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 62% 54% at 86% 18%, rgba(165, 243, 252, 0.36) 0%, transparent 60%),
+    radial-gradient(ellipse 56% 52% at 52% 84%, rgba(251, 207, 232, 0.32) 0%, transparent 64%),
+    radial-gradient(ellipse 46% 42% at 80% 78%, rgba(167, 243, 208, 0.28) 0%, transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+  border-bottom: 1px solid var(--line);
+}
+:root[data-theme="dark"] .pearl-hero {
+  background:
+    radial-gradient(ellipse 64% 55% at 16% 24%, rgba(139, 92, 246, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 52% at 84% 22%, rgba(20, 184, 166, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 50% at 50% 85%, rgba(236, 72, 153, 0.14) 0%, transparent 64%),
+    #0f1419;
+}
+.pearl-hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.62; }
+:root[data-theme="dark"] .pearl-hero-svg { opacity: 0.22; }
+.pearl-head { position: relative; z-index: 2; text-align: center; max-width: 780px; margin: 0 auto 30px; padding: 0 20px; }
+.pearl-title {
+  margin: 0 0 10px; font-family: var(--serif); font-weight: 500;
+  font-size: clamp(42px, 5vw, 64px); line-height: 1.05; letter-spacing: -.025em; color: var(--text);
+}
+.pearl-sub { margin: 0; font: 400 clamp(14px, 1.4vw, 16.5px)/1.6 var(--font); color: var(--muted); }
+.pearl-actions { margin-top: 16px; display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+.fan-wrap { position: relative; z-index: 2; width: min(1340px, calc(100% - 48px)); margin: 0 auto; }
+.fan-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 15px; align-items: start; padding: 6px 2px 10px; }
+@media (max-width: 1120px) { .fan-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+@media (max-width: 620px) { .fan-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+.fan-card {
+  display: flex; flex-direction: column; text-align: left; border-radius: 13px; overflow: hidden;
+  background: var(--surface-raised); border: 1px solid rgba(15,23,42,0.09);
+  box-shadow: 0 16px 34px -22px rgba(15, 23, 42, 0.26), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px));
+  transition: transform 240ms var(--ease), box-shadow 240ms var(--ease), border-color 200ms;
+  cursor: pointer;
+}
+.fan-card:hover {
+  transform: rotate(0deg) translateY(-9px) scale(1.02);
+  box-shadow: 0 26px 46px -22px rgba(15, 23, 42, 0.34);
+  border-color: var(--accent); z-index: 5;
+}
+.fan-chrome {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 10px; background: var(--surface); border-bottom: 1px solid var(--ui-rule);
+}
+.fan-dots { display: inline-flex; gap: 4px; }
+.fan-dots i { width: 5.5px; height: 5.5px; border-radius: 50%; background: #cbd5e1; display: block; }
+:root[data-theme="dark"] .fan-dots i { background: #475569; }
+.fan-cat { font: 600 9.5px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan-media { position: relative; aspect-ratio: 16 / 11; background: #0c1116; overflow: hidden; }
+.fan-media img, .fan-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fan-media video { opacity: 0; transition: opacity 220ms; }
+.fan-card:hover .fan-media video { opacity: 1; }
+.fan-body { padding: 10px 12px 12px; }
+.fan-ttl { display: block; font: 600 13.5px/1.25 var(--font); color: var(--text); }
+.fan-ttl small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.fan-desc { display: block; margin-top: 4px; font: 400 11.5px/1.4 var(--font); color: var(--muted); }
+
+/* ==================== ARENA SECTION SHELL & MASTER BUMP TABLE ==================== */
+.arena-sec { padding: 28px 0 0; }
+.arena-h { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 6px; }
+.arena-h h2 { margin: 0; font: 700 18px/1.2 var(--font); letter-spacing: -.02em; color: var(--text); }
+.arena-lead { margin: 0 0 10px; font: 400 12.5px/1.5 var(--font); color: var(--muted); max-width: 1180px; }
+.arena-lead .b-pill {
+  display: inline-block; padding: 1px 6px; border-radius: 999px; font: 500 10.5px/1.2 var(--mono);
+  background: #eff6ff; color: #3b5998; border: 1px solid #dbeafe; margin-right: 3px;
+}
+.arena-lead .b-pill.is-dash { background: transparent; color: var(--muted); border: 1px dashed #94a3b8; }
+.arena-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.arena-tabs button {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface-raised); color: var(--muted); font: 500 12px/1.2 var(--font); transition: all 140ms;
+}
+.arena-tabs button:hover { border-color: var(--text); color: var(--text); }
+.arena-tabs button[aria-pressed="true"] { background: #111827; color: #fff; border-color: #111827; }
+:root[data-theme="dark"] .arena-tabs button[aria-pressed="true"] { background: #5eead4; color: #0a1417; border-color: #5eead4; }
+
+.arena-card {
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+  box-shadow: 0 10px 30px -22px rgba(15, 23, 42, 0.16); overflow: hidden;
+}
+.master-wrap { overflow-x: auto; }
+.master-tbl { width: 100%; min-width: 1080px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.master-tbl thead tr.grp-row th {
+  padding: 7px 6px 3px; font: 500 10.5px/1 var(--font); color: #94a3b8;
+  text-align: center; border-bottom: 1px solid var(--ui-rule); background: var(--surface-raised);
+}
+.master-tbl thead tr.col-row th {
+  padding: 6px 7px; font: 500 11.5px/1.2 var(--font); color: var(--muted);
+  text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--surface-raised);
+}
+.master-tbl thead tr.col-row th.is-left { text-align: left; }
+.master-tbl thead tr.col-row th.is-ctr { text-align: center; }
+.master-tbl thead tr.col-row th.is-sort { cursor: pointer; user-select: none; }
+.master-tbl thead tr.col-row th.is-sort:hover { color: var(--text); }
+.master-tbl thead tr.col-row th.is-active-col {
+  color: var(--text); font-weight: 700; background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.master-tbl tbody tr { height: 35px; transition: background 110ms; cursor: pointer; }
+.master-tbl tbody tr:hover { background: color-mix(in srgb, #0ea5e9 5%, transparent); }
+.master-tbl tbody tr.is-pinned { background: color-mix(in srgb, var(--pin-c, #0ea5e9) 9%, transparent); }
+.master-tbl tbody td {
+  padding: 0 7px; border-bottom: 1px solid var(--ui-rule); vertical-align: middle;
+  font: 400 12px/1 var(--mono); color: #475569; text-align: right; white-space: nowrap;
+}
+:root[data-theme="dark"] .master-tbl tbody td { color: #cbd5e1; }
+.master-tbl tbody td.c-rk { width: 32px; text-align: center; font: 600 12px/1 var(--mono); color: #94a3b8; }
+.master-tbl tbody tr:first-child td.c-rk { color: var(--text); font-weight: 700; }
+.master-tbl tbody td.c-mod { text-align: left; padding-left: 4px; padding-right: 10px; }
+.mod-flex { display: inline-flex; align-items: center; gap: 7px; }
+.mod-ico { width: 17px; height: 17px; display: grid; place-items: center; flex-shrink: 0; }
+.mod-ico svg { width: 15px; height: 15px; }
+.mod-nm { font: 600 12.5px/1.1 var(--font); color: var(--text); }
+.mod-bdg {
+  padding: 1.5px 6px; border-radius: 999px; font: 500 9.5px/1.15 var(--mono);
+  background: #eff6ff; color: #3b5998; border: 1px solid #dbeafe;
+}
+.mod-bdg.is-post { background: transparent; color: var(--muted); border: 1px dashed #94a3b8; }
+:root[data-theme="dark"] .mod-bdg { background: rgba(59,130,246,0.16); color: #93c5fd; border-color: rgba(59,130,246,0.3); }
+:root[data-theme="dark"] .mod-bdg.is-post { background: transparent; color: #94a3b8; border-color: #64748b; }
+.master-tbl tbody td.c-active {
+  font-weight: 700; font-size: 13px; color: var(--text);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.master-tbl tbody td.c-har { text-align: center; font: 500 11px/1 var(--font); color: var(--muted); }
+.master-tbl tbody td.c-meta { font: 400 11.5px/1 var(--mono); color: var(--muted); }
+.bump-td {
+  padding: 0 !important; border-bottom: 1px solid var(--ui-rule); vertical-align: top !important;
+  background: var(--surface-raised); width: 290px; min-width: 268px;
+}
+.bump-svg { display: block; width: 100%; }
+.bump-g { transition: opacity 150ms; cursor: pointer; }
+.bump-g path { transition: stroke-width 140ms, opacity 140ms; }
+.bump-g.is-dim { opacity: 0.22; }
+.bump-g.is-hot path { stroke-width: 2.8 !important; }
+
+/* ==================== (b) CALIBRATION & CONVERGENCE CARD ==================== */
+.cal-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 960px) { .cal-grid { grid-template-columns: 1fr; } }
+.cal-box {
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+  padding: 18px 20px; box-shadow: 0 8px 24px -20px rgba(15,23,42,0.14);
+}
+.cal-box h3 { margin: 0 0 4px; font: 600 14.5px/1.25 var(--font); color: var(--text); }
+.cal-box p { margin: 0 0 12px; font: 400 12.5px/1.5 var(--font); color: var(--muted); }
+.cal-kpi-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+.cal-kpi { padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--ui-rule); }
+.cal-kpi b { display: block; font: 600 22px/1 var(--mono); letter-spacing: -.03em; color: var(--text); }
+.cal-kpi b small { font-size: 12px; color: var(--accent); font-weight: 500; margin-left: 3px; }
+.cal-kpi span { display: block; margin-top: 4px; font: 400 11.5px/1.35 var(--font); color: var(--muted); }
+
+/* ==================== (c) INTERACTIVE SLICE BUILDER ==================== */
+.slice-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 920px) { .slice-grid { grid-template-columns: 1fr; } }
+.slice-side {
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+  padding: 14px; display: flex; flex-direction: column; gap: 7px;
+}
+.slice-btn {
+  text-align: left; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface); transition: border-color 140ms, background 140ms;
+}
+.slice-btn:hover { border-color: var(--text); }
+.slice-btn[aria-pressed="true"] { border-color: #111827; background: var(--surface-raised); box-shadow: 0 0 0 1px #111827; }
+:root[data-theme="dark"] .slice-btn[aria-pressed="true"] { border-color: #5eead4; box-shadow: 0 0 0 1px #5eead4; }
+.slice-btn b { display: block; font: 600 12.5px/1.25 var(--font); color: var(--text); }
+.slice-btn small { display: block; margin-top: 2px; font: 400 10.5px/1.3 var(--mono); color: var(--muted); }
+.slice-slider { padding: 10px 12px; border-radius: 9px; background: var(--surface); font: 500 11.5px/1.4 var(--font); color: var(--muted); }
+.slice-slider input { width: 100%; accent-color: #111827; margin-top: 6px; }
+.slice-main { border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised); padding: 16px 18px; }
+.slice-banner {
+  padding: 10px 14px; border-radius: 9px; margin-bottom: 10px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #78350f;
+  font: 500 12px/1.45 var(--font); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+:root[data-theme="dark"] .slice-banner { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); color: #fcd34d; }
+.slice-row {
+  display: grid; grid-template-columns: 28px 185px 52px 48px minmax(120px, 1fr) 52px;
+  align-items: center; gap: 8px; height: 31px; border-bottom: 1px solid var(--ui-rule);
+}
+.slice-row.is-off { opacity: 0.35; }
+.slice-rk { font: 600 11.5px/1 var(--mono); color: #94a3b8; text-align: center; }
+.slice-m { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px/1.1 var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slice-m svg { width: 14px; height: 14px; flex-shrink: 0; }
+.slice-sc { font: 700 12.5px/1 var(--mono); color: var(--text); text-align: right; }
+.slice-dl { font: 600 10.5px/1 var(--mono); text-align: center; }
+.slice-dl.up { color: #059669; }
+.slice-dl.dn { color: #dc2626; }
+.slice-dl.eq { color: #94a3b8; }
+.slice-bar { height: 7px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.slice-bar i { display: block; height: 100%; border-radius: inherit; transition: width 260ms var(--ease); }
+.slice-dis { border: 0; background: transparent; font: 500 11px/1 var(--font); color: var(--muted); text-align: right; }
+.slice-dis:hover { color: var(--text); text-decoration: underline; }
+
+
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol><symbol id="i-north" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1-4-2-6-2m13 5v-3.9c0-1 .1-1.4-.5-2 4-.4 6.5-1.9 6.5-5.8 0-1.4-.5-2.7-1.5-3.7.2-1 .2-2.1-.5-3.6-2 0-3.3.9-4 1.4a13 13 0 0 0-7 0C8.3 3.9 7 3 5 3c-.7 1.5-.7 2.6-.5 3.6C3.5 7.6 3 8.9 3 10.3c0 3.9 2.5 5.4 6.5 5.8-.6.6-.5 1-.5 2V22"/></symbol><symbol id="i-paper" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h8"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></symbol></svg>
+
+<header class="site-header" id="site-header">
+  <div class="header-inner wrap">
+    <a class="brand notranslate" translate="no" href="./"><svg class="brand-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#0b1012" stroke="#186f71" stroke-width="2.5"/><circle cx="32" cy="32" r="21" fill="none" stroke="rgba(202,211,214,0.22)" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M 18 16 A 21 21 0 1 1 14 43" fill="none" stroke="#83cec6" stroke-width="2.6" stroke-linecap="round"/><path d="M 19 25 L 12 32 L 19 39" fill="none" stroke="#edf1f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M 45 25 L 52 32 L 45 39" fill="none" stroke="#edf1f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="28,23 42,32 28,41" fill="#83cec6"/></svg><span><span>Anim<span class="brand-accent">Code</span>Bench</span><span class="brand-sub">v1.0 · 100 Tasks</span></span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="./" aria-current="page">Overview <span class="nav-cnt">100</span></a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="./tasks.html">Tasks <span class="nav-cnt">70</span></a>
+      <a href="./trajectories.html">Trajectories <span class="nav-cnt">815</span></a>
+      <a href="#cinema">Showcase</a>
+      <a href="#evaluation">Harness</a>
+      <a href="./gallery/index.html">Gallery</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="hdr-pill is-dark" id="hero-keynote-btn">▶ Keynote 1:08</button>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch color mode" title="Toggle light / dark">
+        <svg id="theme-ico"><use href="#i-moon"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/AnimCodeBench" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener noreferrer">
+        <svg><use href="#i-github"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== IRIDESCENT PEARL-SWIRL HERO + 6 TILTED MACOS CARDS ==================== -->
+  <section class="pearl-hero" id="top">
+    <svg class="pearl-hero-svg" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="sw1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.55"/>
+          <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#fbcfe8" stop-opacity="0.5"/>
+        </linearGradient>
+        <linearGradient id="sw2" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0.42"/>
+          <stop offset="50%" stop-color="#e0e7ff" stop-opacity="0.4"/>
+          <stop offset="100%" stop-color="#fde68a" stop-opacity="0.32"/>
+        </linearGradient>
+      </defs>
+      <path d="M-80 120 C 260 -20, 480 280, 860 130 C 1180 0, 1340 210, 1520 90 L 1520 260 C 1220 390, 960 150, 620 290 C 300 420, 100 220, -80 310 Z" fill="url(#sw1)"/>
+      <path d="M-60 390 C 220 270, 520 490, 920 340 C 1210 230, 1360 390, 1520 320 L 1520 520 L -60 520 Z" fill="url(#sw2)"/>
+    </svg>
+
+    <div class="pearl-head">
+      <h1 class="pearl-title notranslate" translate="no">AnimCodeBench</h1>
+      <p class="pearl-sub">From code to motion, from exact timing to visual craft.<br>Evaluating how well coding agents build verified animations across 11 browser stacks.</p>
+      <div class="pearl-actions">
+        <a class="hdr-pill is-dark" href="#leaderboard">Master Leaderboard ↓</a>
+        <a class="hdr-pill" href="./trajectories.html">Model Trajectory Arena (815 Steps) →</a>
+        <a class="hdr-pill" href="./tasks.html">Browse 70 Public Tasks →</a>
+      </div>
+    </div>
+
+    <div class="fan-wrap">
+      <div class="fan-row">
+        <article class="fan-card" style="--rot:-2.1deg;--ty:8px" data-lb-src="./assets/gallery16/H152.mp4" data-lb-title="H152 · Four-Season Island Under Glass Dome" data-lb-sub="Three.js · Video-to-Code · Deterministic virtual-clock render">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">THREE.JS · 3D</span></div>
+          <div class="fan-media"><img src="./assets/gallery16/H152.jpg" alt="Three.js 3D Island"><video src="./assets/gallery16/H152.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">3D &amp; Physics <small>· 14</small></span><span class="fan-desc">Four-season dome, camera orbits, lighting &amp; articulated puppets.</span></div>
+        </article>
+        <article class="fan-card" style="--rot:1.5deg;--ty:0px" data-lb-src="./assets/gallery16/H174.mp4" data-lb-title="H174 · Gas-Giant Deep-Space Probe" data-lb-sub="WebGL (GLSL) · Video-to-Code · Procedural shader & rings">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">WEBGL · WEBGPU</span></div>
+          <div class="fan-media"><img src="./assets/gallery16/H174.jpg" alt="WebGL Space Probe"><video src="./assets/gallery16/H174.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">Shaders &amp; GPU <small>· 18</small></span><span class="fan-desc">GLSL raymarched atmospheres &amp; WGSL compute particle fields.</span></div>
+        </article>
+        <article class="fan-card" style="--rot:-1.1deg;--ty:4px" data-lb-src="./assets/gallery16/H131.mp4" data-lb-title="H131 · Magnetic Ferrofluid Sculpture" data-lb-sub="Interactive + Zero-Input Control C0 · Three.js">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">INTERACT · C0</span></div>
+          <div class="fan-media"><img src="./assets/gallery16/H131.jpg" alt="Interactive Ferrofluid"><video src="./assets/gallery16/H131.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">Interactive <small>· 21</small></span><span class="fan-desc">Scripted clicks/drags audited under Zero-Input Control C0.</span></div>
+        </article>
+        <article class="fan-card" style="--rot:1.3deg;--ty:2px" data-lb-src="./assets/gallery16/H185.mp4" data-lb-title="H185 · Isometric Espresso Cutaway" data-lb-sub="SVG + Web Audio · Procedural sound & motion">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">SVG · AUDIO</span></div>
+          <div class="fan-media"><img src="./assets/gallery16/H185.jpg" alt="SVG Espresso Cutaway"><video src="./assets/gallery16/H185.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">SVG &amp; Audio <small>· 19</small></span><span class="fan-desc">Vector schematics, Web Audio synthesis &amp; 25ms viseme TTS sync.</span></div>
+        </article>
+        <article class="fan-card" style="--rot:-1.4deg;--ty:5px" data-lb-src="./assets/native7/H205.mp4" data-lb-title="H205 · Helios Cooling Manifold" data-lb-sub="HyperFrames · Motion Graphics & Telemetry">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">MOTION GRAPHICS</span></div>
+          <div class="fan-media"><img src="./assets/native7/H205.jpg" alt="Helios Cooling Motion Graphics"><video src="./assets/native7/H205.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">Choreography <small>· 18</small></span><span class="fan-desc">GSAP, Lottie, Remotion &amp; Canvas 2D timed data motion.</span></div>
+        </article>
+        <a class="fan-card" style="--rot:2.0deg;--ty:7px" href="./trajectories.html">
+          <div class="fan-chrome"><span class="fan-dots"><i></i><i></i><i></i></span><span class="fan-cat">AGENT TRACES</span></div>
+          <div class="fan-media"><img src="./assets/traj_arena/media/H35_claude-opus-5-5.jpg" alt="7-Model Agent Trajectory Arena"><video src="./assets/traj_arena/media/H35_claude-opus-5-5.mp4" muted loop playsinline preload="none"></video></div>
+          <div class="fan-body"><span class="fan-ttl">Trajectories <small>· 815 steps</small></span><span class="fan-desc">Compare 7 models' Behavioral DNA, bash traces &amp; visual diffs →</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== (a) MASTER LEADERBOARD WITH INLINE SVG BUMP CHART ==================== -->
+  <section class="arena-sec wrap" id="leaderboard">
+    <div class="arena-h">
+      <h2>(a) Master Leaderboard</h2>
+      <div class="arena-tabs" id="arena-tabs" role="group" aria-label="Leaderboard suite">
+        <button type="button" data-am="agents_100" aria-pressed="true">Agents (100)</button>
+        <button type="button" data-am="single_100" aria-pressed="false">Single API (100 · 14 Models)</button>
+        <button type="button" data-am="pilot_24" aria-pressed="false">A3 Pilot-24 (Head-to-Head)</button>
+        <button type="button" id="arena-expand-btn" style="border-style:dashed">Show all rows</button>
+      </div>
+    </div>
+    <p class="arena-lead" id="arena-lead">
+      <span class="b-pill">Frozen</span> Paper Table 2 baselines (v1.2.18); <span class="b-pill is-dash">Post-Sub</span> late-2026 frontier models evaluated under identical frozen v1.2.18. Click any score header to re-sort &amp; spotlight; click any model row or curve in the center Bump Chart to pin / unpin its rank trajectory.
+    </p>
+
+    <div class="arena-card">
+      <div class="master-wrap">
+        <table class="master-tbl" id="master-tbl">
+          <thead id="master-thead"></thead>
+          <tbody id="master-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== (b) DETERMINISTIC CALIBRATION & ZERO-LLM CONVERGENCE ==================== -->
+  <section class="arena-sec wrap" id="calibration">
+    <div class="arena-h">
+      <h2>(b) Verifier v2.2 Calibration: Zero-LLM Hard-Gated Reward Matches Experts at 24 s / $0 / Var = 0</h2>
+    </div>
+    <p class="arena-lead">
+      Across 1,572 single-request videos, 1,900 agent renders, and 72 blind 8-expert pairs (κ = 0.531), our <b>Verifier v2.2</b> combines 5 hard anti-hack gates (gating <b>233</b> dead still-frame agent runs + $O(n)$ pixel/audio anti-cheat), Base/High-tiered smooth 3τ checks, and de-floored <code>L2_cv</code> to reach <b>ρ = 0.900</b> vs. human preference at <b>$0 LLM cost &amp; 0.000 variance</b>; optional Dual Native MP4 tie-breaking lifts held-out concordance to <b>96.3%</b>.
+    </p>
+    <div class="cal-grid">
+      <div class="cal-box">
+        <h3>Human-Preference Alignment (Spearman ρ) vs. Evaluator Design</h3>
+        <p>Hard-gated Verifier v2.2 (ρ = 0.900) surpasses bare MS-SSIM, 3-VLM judges (~$4k), and unweighted v2.0.</p>
+        <svg viewBox="0 0 640 212" style="width:100%;height:auto;display:block" role="img" aria-label="Verifier v2.2 human preference correlation curve">
+          <line x1="52" y1="24" x2="616" y2="24" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+          <line x1="52" y1="68" x2="616" y2="68" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+          <line x1="52" y1="112" x2="616" y2="112" stroke="#e5e7eb" stroke-dasharray="3 3"/>
+          <line x1="52" y1="156" x2="616" y2="156" stroke="#cbd5e1"/>
+          <text x="44" y="28" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">1.00</text>
+          <text x="44" y="72" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">0.85</text>
+          <text x="44" y="116" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">0.70</text>
+          <text x="44" y="160" text-anchor="end" fill="#94a3b8" font-size="10" font-family="var(--mono)">0.55</text>
+          <path d="M 105 112 C 170 105, 195 100, 235 97 C 295 92, 325 82, 368 78 C 425 70, 455 56, 498 53 C 542 48, 565 39, 592 35" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+          <line x1="498" y1="53" x2="498" y2="156" stroke="#0f766e" stroke-dasharray="3 3" stroke-width="1.3"/>
+          <line x1="592" y1="35" x2="592" y2="156" stroke="#e05a3a" stroke-dasharray="3 3" stroke-width="1.3"/>
+          <circle cx="105" cy="112" r="5" fill="#fff" stroke="#64748b" stroke-width="2.2"/>
+          <text x="105" y="132" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="var(--font)">Bare MS-SSIM</text>
+          <text x="105" y="100" text-anchor="middle" fill="#475569" font-size="10.5" font-family="var(--mono)" font-weight="600">0.700</text>
+          <circle cx="235" cy="97" r="5" fill="#fff" stroke="#64748b" stroke-width="2.2"/>
+          <text x="235" y="176" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="var(--font)">3-VLM Judge (~$4k)</text>
+          <text x="235" y="85" text-anchor="middle" fill="#475569" font-size="10.5" font-family="var(--mono)" font-weight="600">0.750</text>
+          <circle cx="368" cy="78" r="5" fill="#fff" stroke="#2563eb" stroke-width="2.2"/>
+          <text x="368" y="176" text-anchor="middle" fill="#475569" font-size="10.5" font-family="var(--font)">v2.0 Linear ($0)</text>
+          <text x="368" y="65" text-anchor="middle" fill="#2563eb" font-size="10.5" font-family="var(--mono)" font-weight="600">0.783</text>
+          <circle cx="498" cy="53" r="6" fill="#0f766e" stroke="#fff" stroke-width="2"/>
+          <text x="498" y="176" text-anchor="middle" fill="#0f766e" font-size="10.5" font-weight="600" font-family="var(--font)">v2.2 5-Gate RL ($0)</text>
+          <text x="498" y="39" text-anchor="middle" fill="#0f766e" font-size="11" font-family="var(--mono)" font-weight="700">ρ = 0.900</text>
+          <circle cx="592" cy="35" r="6" fill="#e05a3a" stroke="#fff" stroke-width="2"/>
+          <text x="580" y="196" text-anchor="end" fill="#e05a3a" font-size="10.5" font-weight="600" font-family="var(--font)">L1 + Dual MP4 Panel (Held-out)</text>
+          <text x="592" y="21" text-anchor="middle" fill="#e05a3a" font-size="11" font-family="var(--mono)" font-weight="700">96.3%</text>
+        </svg>
+      </div>
+      <div class="cal-box">
+        <h3>RL-Ready Stability &amp; Anti-Hack Guarantees</h3>
+        <p>Zero repeat variance, 70/70 public bijection checks, and 233 dead still-frame renders gated.</p>
+        <div class="cal-kpi-row">
+          <div class="cal-kpi"><b>0.991<small>ρ</small></b><span>Agent video rank alignment vs. GT L1 (top-7 invariant)</span></div>
+          <div class="cal-kpi"><b>+55.7<small>pt</small></b><span>Opus 5.5 PASS/FAIL margin (5× sharper vs. v2.0 linear)</span></div>
+          <div class="cal-kpi"><b>0.000<small>var</small></b><span>8× repeat variance (24 s CPU @ $0 LLM cost)</span></div>
+          <div class="cal-kpi"><b>70 / 70<small>clean</small></b><span>Public Harbor bijection &amp; C0 coverage (0.3% trivial)</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== (c) INTERACTIVE BENCHMARK SLICE BUILDER ==================== -->
+  <section class="arena-sec wrap" id="slice-builder">
+    <div class="arena-h">
+      <h2>(c) Interactive Benchmark Slice Builder: Re-Weight Tracks &amp; Inspect Rank Shifts</h2>
+    </div>
+    <p class="arena-lead">
+      Choose a task slice or drag the Video/Text weighting slider on the left — rankings, horizontal bars, and <b>▲ / ▼ rank deltas</b> vs. the full 100-task baseline update instantaneously. Click <b>Hide</b> on any row to exclude models from head-to-head comparison.
+    </p>
+    <div class="slice-grid">
+      <div class="slice-side">
+        <button type="button" class="slice-btn" data-sl="all100" aria-pressed="true"><b>All 100 Core (Agents)</b><small>50% Video + 50% Text · 11 stacks</small></button>
+        <button type="button" class="slice-btn" data-sl="vid42" aria-pressed="false"><b>Video-to-Code Only (42)</b><small>Visual replication · 229 copies zeroed</small></button>
+        <button type="button" class="slice-btn" data-sl="txt58" aria-pressed="false"><b>Text-to-Code Only (58)</b><small>Open-aesthetics brief + C0 control</small></button>
+        <button type="button" class="slice-btn" data-sl="hard49" aria-pressed="false"><b>Hard Tier Only (49)</b><small>29 Hard Video + 20 Hard Text</small></button>
+        <button type="button" class="slice-btn" data-sl="pixel" aria-pressed="false"><b>Pixel-Only Predicates</b><small>Drops all uncorroborated JS checks</small></button>
+        <button type="button" class="slice-btn" data-sl="single18" aria-pressed="false"><b>Single API · All 14 Models</b><small>Incl. GPT-6.2 Astra/Sol &amp; Qwen 4</small></button>
+        <div class="slice-slider">
+          <div style="display:flex;justify-content:space-between"><span>Video Weight</span><b id="sl-wt-lbl">50% Video / 50% Text</b></div>
+          <input type="range" id="sl-wt" min="0" max="100" value="50" aria-label="Video vs Text weight">
+        </div>
+        <button type="button" class="hdr-pill" id="sl-reset" style="justify-content:center">Reset hidden models</button>
+      </div>
+      <div class="slice-main">
+        <div class="slice-banner" id="sl-banner"></div>
+        <div id="sl-rows"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 02 HIGHLIGHTS ==================== -->
+  <section class="chapter wrap" id="highlights">
+    <div class="hl-head">
+      <div>
+        <div class="chapter-title" style="margin-bottom:10px"><span class="chapter-index">02</span><h2>Highlights</h2></div>
+        <p class="section-intro">Static start-and-end screenshots miss broken motion, fake interactivity, and pixel-copying shortcuts.</p>
+      </div>
+      <dl class="hl-stats">
+        <div><dt>Core tasks across 11 web stacks</dt><dd>100</dd></div>
+        <div><dt>Hidden runtime motion probes</dt><dd>2,212</dd></div>
+        <div><dt>Median CPU grade at $0 LLM</dt><dd>24<small>s</small></dd></div>
+        <div><dt>Same-model video agent lift</dt><dd>+41.9</dd></div>
+      </dl>
+    </div>
+
+    <ol class="hl-grid">
+      <li class="hl-card">
+        <svg class="hl-art" viewBox="0 0 220 68" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="8" y="10" width="44" height="30" rx="4" stroke="var(--pass)"/><path d="M24 25l4 4 8-8" stroke="var(--pass)"/>
+          <rect x="88" y="10" width="44" height="30" rx="4" stroke="var(--fail)" stroke-dasharray="3 2"/><path d="M105 20l10 10m0-10-10 10" stroke="var(--fail)"/>
+          <rect x="168" y="10" width="44" height="30" rx="4" stroke="var(--pass)"/><path d="M184 25l4 4 8-8" stroke="var(--pass)"/>
+          <path d="M8 54h204" opacity=".38"/><circle cx="30" cy="54" r="3" fill="var(--pass)" stroke="none"/>
+          <circle cx="110" cy="54" r="3.5" fill="var(--fail)" stroke="none"/><circle cx="190" cy="54" r="3" fill="var(--pass)" stroke="none"/>
+        </svg>
+        <span class="hl-kicker">01 · Between Stills · 5.9%</span>
+        <h3>Broken Between Keyframes</h3>
+        <p>Animations that match both bracketing stills yet sit 90° off mid-turn are caught by unannounced virtual-clock probes.</p>
+      </li>
+      <li class="hl-card">
+        <svg class="hl-art" viewBox="0 0 220 68" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 48h82" opacity=".35"/><path d="M10 48c20 0 28-28 48-28h34" stroke="var(--accent)"/>
+          <circle cx="38" cy="48" r="3" fill="var(--accent)" stroke="none"/>
+          <path d="M124 48h84" opacity=".35"/><path d="M124 48h84" stroke="var(--pass)" stroke-width="1.8"/>
+          <path d="M124 48c16-14 26-22 44-15" stroke="var(--fail)" stroke-dasharray="3 3"/>
+          <text x="10" y="12" fill="currentColor" stroke="none" font-size="9" font-family="var(--mono)">Click Input</text>
+          <text x="124" y="12" fill="currentColor" stroke="none" font-size="9" font-family="var(--mono)">C0 Zero-Input</text>
+        </svg>
+        <span class="hl-kicker">02 · Causal Control C0</span>
+        <h3>Fake Interactivity Exposed</h3>
+        <p>Re-running interactive tasks with zero pointer or key input immediately disqualifies pre-baked autoplay timer loops.</p>
+      </li>
+      <li class="hl-card">
+        <svg class="hl-art" viewBox="0 0 220 68" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="10" y="14" width="52" height="34" rx="4"/><path d="M32 25l10 6-10 6z"/>
+          <path d="M70 31h38" stroke="var(--fail)" stroke-dasharray="3 2"/>
+          <circle cx="89" cy="31" r="10" stroke="var(--fail)" fill="var(--bg)"/><path d="M85 27l8 8m0-8-8 8" stroke="var(--fail)"/>
+          <rect x="116" y="14" width="90" height="34" rx="4" stroke="var(--accent)"/>
+          <path d="M130 26h62M130 36h42" stroke="var(--accent)"/>
+        </svg>
+        <span class="hl-kicker">03 · Anti-Cheat · 99.0%</span>
+        <h3>Pixel-Copy Shortcuts Blocked</h3>
+        <p>229 of 880 passing video agent runs pasted reference pixels. Automated Rules 1–5 catch pixel and audio copies automatically.</p>
+      </li>
+      <li class="hl-card">
+        <svg class="hl-art" viewBox="0 0 220 68" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 52h196" opacity=".35"/>
+          <rect x="24" y="34" width="38" height="18" rx="2" opacity=".35" fill="currentColor" stroke="none"/>
+          <rect x="88" y="24" width="38" height="28" rx="2" fill="var(--iris)" opacity=".6" stroke="none"/>
+          <rect x="152" y="10" width="38" height="42" rx="2" fill="var(--accent)" stroke="none"/>
+          <text x="24" y="64" fill="currentColor" stroke="none" font-size="8.5" font-family="var(--mono)">Single</text>
+          <text x="86" y="64" fill="currentColor" stroke="none" font-size="8.5" font-family="var(--mono)">Shared</text>
+          <text x="150" y="64" fill="currentColor" stroke="none" font-size="8.5" font-family="var(--mono)">Vendor</text>
+        </svg>
+        <span class="hl-kicker">04 · Harness Lift · +41.9 pts</span>
+        <h3>Loops Double Video Accuracy</h3>
+        <p>Claude Opus 5.5 jumps 28.6% → 70.5% in Claude Code; GPT-6 Astra swings 21.9% → 46.2% across coding harnesses.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ==================== 03 TWO TRACKS & CINEMA WALL ==================== -->
+  <section class="chapter wrap" id="tracks">
+    <div class="section-heading">
+      <div class="chapter-title"><span class="chapter-index">03</span><h2>Two Tracks</h2></div>
+      <p class="section-intro">Hover any film to preview motion; click to open the full screening room with audio.</p>
+    </div>
+
+    <article class="track-panel is-video">
+      <div class="track-main">
+        <h3>Video-to-Code</h3>
+        <p>Rebuild an animation programmatically from a reference film across 42 tasks. Audited by virtual-clock checks, anti-cheat gating, and dynamic-masked optical flow.</p>
+        <a href="./tasks.html">Browse video tasks →</a>
+      </div>
+      <figure class="track-flow">
+        <div class="flow-stage">
+          <span class="flow-label">Reference film</span>
+          <div class="flow-film" data-lb-src="./assets/gallery16/H153.mp4" data-lb-title="H153 · Front-Row Rollercoaster Ride" data-lb-sub="Three.js · Video-to-Code · Reference film">
+            <img src="./assets/gallery16/H153.jpg" alt="H153 reference film">
+            <video src="./assets/gallery16/H153.mp4" muted loop playsinline preload="none"></video>
+          </div>
+        </div>
+        <span class="flow-conn" aria-hidden="true">→</span>
+        <div class="agent-box">
+          <svg width="118" height="78" viewBox="0 0 140 90" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="10" y="10" width="54" height="54" rx="7" fill="var(--surface-raised)"/>
+            <path d="M27 26l-8 8 8 8m20-16 8 8-8 8m-9-19-6 22" stroke-width="1.8"/>
+            <rect x="74" y="24" width="56" height="40" rx="6" fill="var(--accent)" stroke="var(--accent)"/>
+            <path d="M97 35l14 9-14 9z" fill="var(--bg)" stroke="none"/>
+            <path d="M114 73c-20 11-54 9-70-5" opacity=".6"/>
+          </svg>
+          <span class="agent-steps">Code · Render · Refine</span>
+        </div>
+        <span class="flow-conn" aria-hidden="true">→</span>
+        <div class="flow-stage">
+          <span class="flow-label">Verified execution</span>
+          <div class="flow-film" data-lb-src="./assets/gallery16/H152.mp4" data-lb-title="H152 · Four-Season Island Under Glass Dome" data-lb-sub="Three.js · Video-to-Code · Deterministic virtual-clock render">
+            <img src="./assets/gallery16/H152.jpg" alt="H152 verified execution">
+            <video src="./assets/gallery16/H152.mp4" muted loop playsinline preload="none"></video>
+          </div>
+        </div>
+      </figure>
+    </article>
+
+    <article class="track-panel is-text">
+      <div class="track-main">
+        <h3>Text-to-Code</h3>
+        <p>Synthesize interactive, audio-reactive, or physics-driven animations from a motion brief across 58 tasks, keeping aesthetics open while verifying runtime behavior.</p>
+        <a href="./tasks.html">Browse text tasks →</a>
+      </div>
+      <figure class="track-flow">
+        <div class="flow-stage">
+          <span class="flow-label">Motion brief</span>
+          <div class="flow-brief">
+            <span class="brief-kind">Brief · Interactive + C0</span>
+            <span class="brief-prompt">Magnetic ferrofluid sculpture reacting to pointer drag, with zero motion under C0 control.</span>
+            <span class="brief-spec"><span>Three.js</span><span>24 fps</span><span>10 s</span></span>
+          </div>
+        </div>
+        <span class="flow-conn" aria-hidden="true">→</span>
+        <div class="agent-box">
+          <svg width="118" height="78" viewBox="0 0 140 90" fill="none" stroke="var(--iris)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="10" y="10" width="54" height="54" rx="7" fill="var(--surface-raised)"/>
+            <path d="M27 26l-8 8 8 8m20-16 8 8-8 8m-9-19-6 22" stroke-width="1.8"/>
+            <rect x="74" y="24" width="56" height="40" rx="6" fill="var(--iris)" stroke="var(--iris)"/>
+            <path d="M97 35l14 9-14 9z" fill="var(--bg)" stroke="none"/>
+            <path d="M114 73c-20 11-54 9-70-5" opacity=".6"/>
+          </svg>
+          <span class="agent-steps">Code · Replay · Verify</span>
+        </div>
+        <span class="flow-conn" aria-hidden="true">→</span>
+        <div class="flow-stage">
+          <span class="flow-label">Interactive render</span>
+          <div class="flow-film" data-lb-src="./assets/gallery16/H131.mp4" data-lb-title="H131 · Interactive Ferrofluid Sculpture" data-lb-sub="Three.js · Interactive + Zero-Input Control C0">
+            <img src="./assets/gallery16/H131.jpg" alt="H131 ferrofluid render">
+            <video src="./assets/gallery16/H131.mp4" muted loop playsinline preload="none"></video>
+          </div>
+        </div>
+      </figure>
+    </article>
+  </section>
+
+  <!-- ==================== FULL-BLEED DARK CINEMA SCREENING BAND (SHOWCASE WALL + BLIND CHALLENGE) ==================== -->
+  <section class="dark-band" id="cinema">
+    <div class="wrap">
+      <div class="wall-bar">
+        <div>
+          <div class="chapter-title" style="margin-bottom:4px"><span class="chapter-index">03b</span><h2>Screening Room &amp; Blind Challenge</h2></div>
+          <p class="section-intro">12 flagship animations rendered directly from code (hover to preview, click for sound), plus an interactive blind A/B challenge.</p>
+        </div>
+        <div class="wall-bar-actions">
+          <button type="button" id="wall-toggle">Play all previews</button>
+          <a href="./gallery/index.html">Full 16-case gallery ↗</a>
+        </div>
+      </div>
+
+      <div class="wall-grid" id="wall-grid">
+      <div class="tile" data-lb-src="./assets/gallery16/H153.mp4" data-lb-title="H153 · Front-Row Rollercoaster Ride" data-lb-sub="Three.js · Video-to-Code · First-person 3D track physics"><img src="./assets/gallery16/H153.jpg" alt="Rollercoaster"><video src="./assets/gallery16/H153.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Three.js</span> · Rollercoaster</div><small>H153</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H152.mp4" data-lb-title="H152 · Four-Season Glass Dome" data-lb-sub="Three.js · Video-to-Code · 4-season diorama transitions"><img src="./assets/gallery16/H152.jpg" alt="4-Season Dome"><video src="./assets/gallery16/H152.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Three.js</span> · 4-Season Dome</div><small>H152</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H131.mp4" data-lb-title="H131 · Interactive Ferrofluid Sculpture" data-lb-sub="Three.js · Interactive + Zero-Input Control C0"><img src="./assets/gallery16/H131.jpg" alt="Ferrofluid"><video src="./assets/gallery16/H131.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Interact</span> · Ferrofluid</div><small>H131</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H187.mp4" data-lb-title="H187 · Launchpad Ignition &amp; Liftoff" data-lb-sub="Web Audio + Canvas · 44.1 kHz synthesized audio"><img src="./assets/gallery16/H187.jpg" alt="Rocket Liftoff"><video src="./assets/gallery16/H187.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Web Audio</span> · Rocket Liftoff</div><small>H187</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H174.mp4" data-lb-title="H174 · Space Probe Final Plunge" data-lb-sub="WebGL (GLSL) · Procedural ringed gas-giant shader"><img src="./assets/gallery16/H174.jpg" alt="Gas-Giant Probe"><video src="./assets/gallery16/H174.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>WebGL</span> · Gas-Giant Probe</div><small>H174</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H170.mp4" data-lb-title="H170 · Electromagnetic Coil Helix" data-lb-sub="WebGPU (WGSL) · Compute-shader particle field"><img src="./assets/gallery16/H170.jpg" alt="Coil Helix"><video src="./assets/gallery16/H170.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>WebGPU</span> · Coil Helix</div><small>H170</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H185.mp4" data-lb-title="H185 · Espresso Extraction Cutaway" data-lb-sub="SVG + Web Audio · Synchronized crema &amp; acoustics"><img src="./assets/gallery16/H185.jpg" alt="Espresso"><video src="./assets/gallery16/H185.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>SVG+Audio</span> · Espresso</div><small>H185</small></div></div>
+      <div class="tile" data-lb-src="./assets/gallery16/H179.mp4" data-lb-title="H179 · Algorithmic Solving Maze" data-lb-sub="ASCII Art · Monospaced printable-ASCII search trace"><img src="./assets/gallery16/H179.jpg" alt="ASCII Maze"><video src="./assets/gallery16/H179.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>ASCII</span> · Solving Maze</div><small>H179</small></div></div>
+      <div class="tile is-native" data-lb-src="./assets/native7/B230.mp4" data-lb-title="B230 · Brushed-Gold Astrolabe &amp; NOVA" data-lb-sub="Native Extension · Blender 4.2 Cycles 3D · Offline render"><img src="./assets/native7/B230.jpg" alt="Blender Cycles"><video src="./assets/native7/B230.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Blender 3D</span> · Gold Astrolabe</div><small>B230</small></div></div>
+      <div class="tile is-native" data-lb-src="./assets/native7/H204.mp4" data-lb-title="H204 · ArchiGrid Modular Folding Tower" data-lb-sub="Native Extension · Remotion 4.0 (React Video)"><img src="./assets/native7/H204.jpg" alt="Remotion"><video src="./assets/native7/H204.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>Remotion</span> · ArchiGrid Tower</div><small>H204</small></div></div>
+      <div class="tile is-native" data-lb-src="./assets/native7/H205.mp4" data-lb-title="H205 · Helios Cooling Manifold &amp; PUE" data-lb-sub="Native Extension · HyperFrames 0.8 (GSAP)"><img src="./assets/native7/H205.jpg" alt="HyperFrames"><video src="./assets/native7/H205.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>HyperFrames</span> · Helios PUE</div><small>H205</small></div></div>
+      <div class="tile is-native" data-lb-src="./assets/native7/H207.mp4" data-lb-title="H207 · Kestrel-7 Launch Callouts &amp; Waveform" data-lb-sub="Native Extension · PyFrames + FFmpeg + Offline Kokoro TTS · c2m-avsync PASS"><img src="./assets/native7/H207.jpg" alt="Kestrel-7 Audio"><video src="./assets/native7/H207.mp4" muted loop playsinline preload="none"></video><div class="tile-cap"><div><span>TTS+Audio</span> · Kestrel-7</div><small>H207</small></div></div>
+      </div>
+
+      <!-- Interactive Blind Motion Challenge (Inspired by ReelCodeBench!) -->
+      <div class="guess-box" id="guess">
+        <div class="guess-head">
+          <div>
+            <p class="guess-kicker">Your turn · Blind motion challenge</p>
+            <h3>Which reconstruction passed every hidden check?</h3>
+            <p class="guess-sub">Two frontier models rebuilt the same reference film from code. All three videos play in sync—pick A or B, then reveal the models, strict L1 verdict, and deterministic L2_cv score.</p>
+          </div>
+          <div class="guess-score" id="guess-score"></div>
+        </div>
+        <div class="guess-case-pills" id="guess-pills"></div>
+        <div class="guess-grid" id="guess-grid">
+          <div class="g-card is-ref">
+            <div class="g-vbox"><video muted loop playsinline preload="metadata" id="g-ref"></video><span class="g-lab">Reference</span></div>
+            <div class="g-reveal" id="g-ref-cap"><b>Target film</b><span>Agent-visible reference</span></div>
+          </div>
+          <button type="button" class="g-card" id="g-left" data-side="0">
+            <div class="g-vbox"><video muted loop playsinline preload="metadata"></video><span class="g-lab">Candidate A</span></div>
+            <div class="g-reveal"></div>
+          </button>
+          <button type="button" class="g-card" id="g-right" data-side="1">
+            <div class="g-vbox"><video muted loop playsinline preload="metadata"></video><span class="g-lab">Candidate B</span></div>
+            <div class="g-reveal"></div>
+          </button>
+        </div>
+        <div class="vctl">
+          <button type="button" class="vctl-btn" id="g-play" aria-label="Play or pause synced videos">❚❚</button>
+          <input type="range" id="g-seek" min="0" max="1000" value="0" aria-label="Seek synced timeline">
+          <span class="vctl-t" id="g-time">00.0s / 06.0s</span>
+        </div>
+        <div class="guess-foot">
+          <p class="guess-msg" id="guess-msg">Click Candidate A or B to test your eye against deterministic virtual-clock checks.</p>
+          <button type="button" class="guess-next" id="g-next">Next pair →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 04 EVALUATION, LIVE HARNESS & VERIFIER V2.1 ==================== -->
+  <section class="chapter wrap" id="evaluation">
+    <div class="section-heading">
+      <div class="chapter-title"><span class="chapter-index">04</span><h2>Evaluation &amp; Verifier v2.1</h2></div>
+      <p class="section-intro">Control the virtual clock. Replay scripted input. Probe every moment with zero-LLM determinism.</p>
+    </div>
+
+    <ol class="ev-protocol">
+      <li><b><span>01</span>Execute</b><small>Run submitted code offline on a frame-exact virtual clock (16 ms step, seeded randomness).</small></li>
+      <li><b><span>02</span>Replay</b><small>Drive scripted clicks, drags, and keys—then re-run under Zero-Input Control C0.</small></li>
+      <li><b><span>03</span>Verify</b><small>Enforce automated pixel + audio anti-cheat (Rules 1–5) and 2,212 mutation-tested probes.</small></li>
+      <li><b><span>04</span>Diagnose</b><small>Combine strict L1 with L2_cv optical flow, L2_audio / c2m-avsync, and 5-axis smooth ramps.</small></li>
+    </ol>
+
+    <!-- Live Synced Real-Time Virtual-Clock Probe Triptych -->
+    <div class="triptych-live" id="tp-live">
+      <div class="tp-card">
+        <div class="tp-box">
+          <div class="tp-hud"><span class="tp-chip">Reference · 16/16</span><span class="tp-chip" id="tp-ref-hud">t = 0.00 s</span></div>
+          <video id="tp-ref-vid" src="./assets/demos/H79_ref.mp4" autoplay muted loop playsinline preload="metadata"></video>
+        </div>
+        <div class="tp-cap">Reference Implementation<small>Parabolic physics + magnetic catch dip pass every probe.</small></div>
+      </div>
+      <div class="tp-card">
+        <div class="tp-box">
+          <div class="tp-hud"><span class="tp-chip">Defect N1 · Linear</span><span class="tp-chip" id="tp-n1-hud">t = 0.00 s</span></div>
+          <video id="tp-n1-vid" src="./assets/demos/H79_N1.mp4" autoplay muted loop playsinline preload="metadata"></video>
+        </div>
+        <div class="tp-cap">Single-Defect Negative (N1)<small>Matches launch &amp; landing stills yet misses mid-ascent by +45.6 px.</small></div>
+      </div>
+      <div class="tp-card">
+        <div class="tp-box">
+          <div class="tp-hud"><span class="tp-chip is-pass">Interactive · Click Coin</span></div>
+          <iframe src="./assets/demos/H79_ref.html" title="Live Interactive 3D Coin"></iframe>
+        </div>
+        <div class="tp-cap">Try It Live in Your Browser<small>Click anywhere on the coin to trigger real-time 3D flip physics.</small></div>
+      </div>
+    </div>
+    <div class="vctl-light">
+      <button type="button" id="tp-play" aria-label="Play or pause probe triptych">❚❚</button>
+      <input type="range" id="tp-seek" min="0" max="1000" value="0" aria-label="Scrub virtual clock">
+      <span class="vctl-t" id="tp-time">00.0s / 06.0s</span>
+    </div>
+
+    <div class="ev-console">
+      <div class="ev-evidence">
+        <div class="ev-ev-head">
+          <h3>Real-Time Parabolic Trajectory vs. Defect N1</h3>
+          <span id="tp-curve-tag">Syncing virtual clock</span>
+        </div>
+        <div class="ev-curve-wrap">
+          <svg viewBox="0 0 300 132" role="img" aria-label="Coin vertical trajectory: Reference parabola vs Defect N1 linear flight">
+            <rect x="18" y="16" width="264" height="98" rx="4" fill="var(--surface)" opacity=".55"/>
+            <path d="M18 114h264M18 16v98" stroke="var(--line)" stroke-width="1"/>
+            <path d="M18.0 94.8 L20.5 94.8 L22.9 94.8 L25.4 94.8 L27.9 94.8 L30.3 94.8 L32.8 94.8 L35.3 94.8 L37.7 94.8 L40.2 94.8 L42.7 85.4 L45.1 76.6 L47.6 68.5 L50.1 61.1 L52.5 54.3 L55.0 48.1 L57.5 42.6 L59.9 37.8 L62.4 33.6 L64.9 30.0 L67.3 27.1 L69.8 24.8 L72.3 23.2 L74.7 22.2 L77.2 21.9 L79.7 22.2 L82.1 23.2 L84.6 24.8 L87.1 27.1 L89.6 30.0 L92.0 33.6 L94.5 37.8 L97.0 42.6 L99.4 48.1 L101.9 54.3 L104.4 61.1 L106.8 68.5 L109.3 76.6 L111.8 85.4 L114.2 94.8 L116.7 102.9 L119.2 107.8 L121.6 109.2 L124.1 107.9 L126.6 104.7 L129.0 100.6 L131.5 96.6 L134.0 93.2 L136.4 90.9 L138.9 89.8 L141.4 89.8 L143.8 90.6 L146.3 92.0 L148.8 93.4 L151.2 94.8 L153.7 95.8 L156.2 96.3 L158.6 96.5 L161.1 96.4 L163.6 96.0 L166.0 95.5 L168.5 95.0 L171.0 94.6 L173.4 94.3 L175.9 84.9 L178.4 76.1 L180.8 68.1 L183.3 60.6 L185.8 53.8 L188.2 47.7 L190.7 42.2 L193.2 37.3 L195.6 33.1 L198.1 29.5 L200.6 26.6 L203.0 24.4 L205.5 22.7 L208.0 21.8 L210.4 21.4 L212.9 21.8 L215.4 22.7 L217.9 24.4 L220.3 26.6 L222.8 29.5 L225.3 33.1 L227.7 37.3 L230.2 42.2 L232.7 47.7 L235.1 53.8 L237.6 60.6 L240.1 68.1 L242.5 76.1 L245.0 84.9 L247.5 94.3 L249.9 102.7 L252.4 107.7 L254.9 109.3 L257.3 108.1 L259.8 104.9 L262.3 100.9 L264.7 96.8 L267.2 93.3 L269.7 91.0 L272.1 89.8 L274.6 89.8 L277.1 90.6 L279.5 91.9 L282.0 93.3" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M18.0 94.8 L20.5 94.8 L22.9 94.8 L25.4 94.8 L27.9 94.8 L30.3 94.8 L32.8 94.8 L35.3 94.8 L37.7 94.8 L40.2 94.8 L42.7 89.9 L45.1 85.0 L47.6 80.2 L50.1 75.3 L52.5 70.5 L55.0 65.6 L57.5 60.8 L59.9 55.9 L62.4 51.0 L64.9 46.2 L67.3 41.3 L69.8 36.5 L72.3 31.6 L74.7 26.8 L77.2 21.9 L79.7 26.8 L82.1 31.6 L84.6 36.5 L87.1 41.3 L89.6 46.2 L92.0 51.0 L94.5 55.9 L97.0 60.8 L99.4 65.6 L101.9 70.5 L104.4 75.3 L106.8 80.2 L109.3 85.0 L111.8 89.9 L114.2 94.8 L116.7 102.9 L119.2 107.8 L121.6 109.2 L124.1 107.9 L126.6 104.7 L129.0 100.6 L131.5 96.6 L134.0 93.2 L136.4 90.9 L138.9 89.8 L141.4 89.8 L143.8 90.6 L146.3 92.0 L148.8 93.4 L151.2 94.8 L153.7 95.8 L156.2 96.3 L158.6 96.5 L161.1 96.4 L163.6 96.0 L166.0 95.5 L168.5 95.0 L171.0 94.6 L173.4 94.3 L175.9 89.4 L178.4 84.6 L180.8 79.7 L183.3 74.9 L185.8 70.0 L188.2 65.2 L190.7 60.3 L193.2 55.5 L195.6 50.6 L198.1 45.8 L200.6 41.0 L203.0 36.1 L205.5 31.3 L208.0 26.4 L210.4 21.6 L212.9 26.2 L215.4 31.1 L217.9 36.0 L220.3 40.8 L222.8 45.7 L225.3 50.6 L227.7 55.5 L230.2 60.4 L232.7 65.2 L235.1 70.1 L237.6 75.0 L240.1 79.9 L242.5 84.7 L245.0 89.6 L247.5 94.5 L249.9 102.7 L252.4 107.7 L254.9 109.3 L257.3 108.1 L259.8 104.9 L262.3 100.9 L264.7 96.8 L267.2 93.3 L269.7 91.0 L272.1 89.8 L274.6 89.8 L277.1 90.6 L279.5 91.9 L282.0 93.3" fill="none" stroke="var(--fail)" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <line id="tp-playhead" x1="18" y1="16" x2="18" y2="114" stroke="#83cec6" stroke-width="1.5" opacity=".9"/>
+            <circle cx="62" cy="52" r="3.4" fill="var(--accent)"/>
+            <circle cx="62" cy="69" r="3.4" fill="var(--fail)"/>
+            <line x1="62" y1="52" x2="62" y2="69" stroke="var(--fail)" stroke-width="1.5"/>
+            <text x="150" y="11" text-anchor="middle" fill="var(--fail)" font-size="8.5" font-family="var(--mono)">Defect N1: +45.6 px mid-ascent miss at 2.576 s</text>
+            <text x="18" y="126" fill="var(--muted)" font-size="8.5" font-family="var(--mono)">0 s</text>
+            <text x="148" y="126" text-anchor="middle" fill="var(--muted)" font-size="8.5" font-family="var(--mono)">Reference (teal) vs. Defect N1 (dashed)</text>
+            <text x="282" y="126" text-anchor="end" fill="var(--muted)" font-size="8.5" font-family="var(--mono)">3.6 s</text>
+          </svg>
+        </div>
+        <div class="ev-ev-foot">
+          Vertical playhead tracks the synced triptych clock above. Even though launch and landing stills look identical, mid-ascent virtual-clock probes immediately isolate the parabolic easing defect.
+        </div>
+      </div>
+
+      <div class="ev-evidence">
+        <div class="ev-ev-head">
+          <h3>Verifier v2.1 · 5-Axis Orthogonal Diagnostics</h3>
+          <div class="ev-mode-tabs" id="ev-tabs" role="group" aria-label="Inspect diagnostic profile">
+            <button type="button" data-ev="ref" aria-pressed="true">Reference</button>
+            <button type="button" data-ev="n1" aria-pressed="false">Defect N1</button>
+          </div>
+        </div>
+        <dl class="ev-axes" id="ev-axes">
+          <div><dt>Appearance</dt><dd><i style="width:100%"></i></dd><span>100</span></div>
+          <div><dt>Spatial</dt><dd><i style="width:100%"></i></dd><span>100</span></div>
+          <div><dt>Timing</dt><dd><i style="width:100%"></i></dd><span>100</span></div>
+          <div><dt>Dynamics</dt><dd id="ev-dyn-bar"><i style="width:100%"></i></dd><span id="ev-dyn-val">100</span></div>
+          <div><dt>Interaction C0</dt><dd><i style="width:100%"></i></dd><span>100</span></div>
+        </dl>
+        <div class="ev-ev-foot" id="ev-note">
+          <b>Reference (16/16 PASS):</b> Smooth partial credit outside <code>±τ</code> heals marginal cliffs while preserving hard strict <code>L1</code> and single-axis negative orthogonality (Presence Gate ✓).
+        </div>
+      </div>
+    </div>
+
+    <div class="v2-strip">
+      <div class="v2-col">
+        <div class="v2-k">Zero-LLM Video Alignment</div>
+        <div class="v2-v">ρ = 0.883<small>vs. Pref.</small></div>
+        <p class="v2-d"><code>0.5·L1 + 0.5·L2_cv</code> (1,572 MP4s) beats bare MS-SSIM (0.700) and Table 2's VLM Score (0.750) at $0 LLM cost.</p>
+      </div>
+      <div class="v2-col">
+        <div class="v2-k">Pixel &amp; Audio Anti-Cheat</div>
+        <div class="v2-v">99.0%<small>recall · R1–5</small></div>
+        <p class="v2-d">Eliminates up to +33.2 pp agent copy inflation plus Rule-5 waveform-NCC audio-copy detection &amp; legal soundtrack mode.</p>
+      </div>
+      <div class="v2-col">
+        <div class="v2-k">8-Expert Blind Calibration</div>
+        <div class="v2-v">96.3%<small>held-out</small></div>
+        <p class="v2-d">72 blind pairs (κ = 0.531): <code>L1 + Dual Native MP4 Panel</code> (Gemini + Qwen-Omni) reaches 96.3% held-out agreement; <code>c2m-avsync</code> 5/5 unanimous.</p>
+      </div>
+      <div class="v2-col">
+        <div class="v2-k">Open-Source Harbor Split</div>
+        <div class="v2-v">70 / 30<small>of 100 tasks</small></div>
+        <p class="v2-d">70 public Harbor tasks + 30 stratified private holdout across all 11 web stacks (plus 7 native toolchains extensible in Verifier v2.1).</p>
+      </div>
+    </div>
+
+    <!-- Trajectory Arena Spotlight Banner -->
+    <div style="margin-top:26px;padding:20px 24px;border-radius:12px;background:#0d1216;color:#edf1f0;border:1px solid #222b33;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+      <div style="max-width:740px">
+        <div style="font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#83cec6;margin-bottom:7px">NEW · BEYOND FINAL ARTIFACTS · 815 REAL AGENT STEPS</div>
+        <h3 style="margin:0 0 5px;font:500 19px/1.25 var(--font);color:#fff">Model Trajectory Arena — Inspect How 7 Frontier Agents Think, Code &amp; Debug</h3>
+        <p style="margin:0;font:400 13.5px/1.5 var(--font);color:#9aa8b1">Compare final rendered MP4s side-by-side with full step-by-step execution traces, behavioral DNA timelines, virtual-clock visual diff sheets, and real failure modes (GPT-6.2 Astra's Python CV landmark scripts vs. Claude Opus 5.5's 16-step visual loop vs. Kimi K3.1 Pro's 47 prose-only turns).</p>
+      </div>
+      <a href="./trajectories.html" style="display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:#83cec6;color:#0b1114;font:600 13.5px/1 var(--font);white-space:nowrap">Open Trajectory Arena →</a>
+    </div>
+  </section>
+
+  <!-- ==================== 05 CITATION ==================== -->
+  <section class="chapter wrap" id="cite">
+    <div class="section-heading">
+      <div class="chapter-title"><span class="chapter-index">05</span><h2>Citation</h2></div>
+      <p class="section-intro">Reference record for AnimCodeBench and Verifier v2.1.</p>
+    </div>
+    <div class="bib-wrap">
+      <pre id="bibtex">@misc{animcodebench2026,
+  title  = {AnimCodeBench: Grading Animation Code at Exact Moments in a Motion Harness},
+  author = {AnimCodeBench Authors},
+  year   = {2026},
+  url    = {https://animcodebench.github.io/}
+}</pre>
+      <button type="button" class="bib-copy" id="copy-bib">Copy BibTeX</button>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer wrap">
+  <a class="brand" href="./"><svg class="brand-mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#0b1012" stroke="#186f71" stroke-width="2.5"/><circle cx="32" cy="32" r="21" fill="none" stroke="rgba(202,211,214,0.22)" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M 18 16 A 21 21 0 1 1 14 43" fill="none" stroke="#83cec6" stroke-width="2.6" stroke-linecap="round"/><path d="M 19 25 L 12 32 L 19 39" fill="none" stroke="#edf1f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M 45 25 L 52 32 L 45 39" fill="none" stroke="#edf1f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="28,23 42,32 28,41" fill="#83cec6"/></svg><span>Anim<span class="brand-accent">Code</span>Bench</span></a>
+  <div class="footer-links">
+    <a href="./tasks.html">Tasks (70)</a>
+    <a href="./gallery/index.html">16-Case Gallery</a>
+    <a href="https://github.com/AnimCodeBench" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    <a href="#cite">Citation</a>
+  </div>
+</footer>
+
+<dialog class="lb-modal" id="lb-modal">
+  <div class="lb-mhead">
+    <div><strong id="lb-title">Showcase</strong><small id="lb-sub"></small></div>
+    <button type="button" class="lb-mclose" id="lb-close" aria-label="Close">×</button>
+  </div>
+  <video class="lb-mvid" id="lb-vid" controls playsinline preload="none"></video>
+  <div class="lb-mfoot">
+    <span>Press Esc or click outside to close · Audio enabled when present</span>
+    <a id="lb-dl" href="./assets/video/animcodebench_keynote_v4_web.mp4" download>Download MP4 ↓</a>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const LB = {"agent_video": {"title": "Coding Agents · Video-to-Code (Full Pick-100 · 42 tasks × 5 runs, frozen v1.2.18)", "accent": "teal", "cols": ["L1 (%)", "T2 Score", "L0", "Chk"], "rows": [{"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Claude Code", "primary": true, "score": 70.5, "ci": "[60.0, 80.5]", "c1": "77.7", "c2": "87.6", "c3": "84.6", "bar": "#cf7e60"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Codex", "primary": true, "score": 46.2, "ci": "[33.8, 58.6]", "c1": "59.0", "c2": "68.6", "c3": "63.1", "bar": "#468f84"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Codex", "primary": true, "score": 43.8, "ci": "[31.0, 56.2]", "c1": "58.3", "c2": "72.4", "c3": "66.4", "bar": "#468f84"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Codex", "primary": true, "score": 40.5, "ci": "[28.6, 52.4]", "c1": "49.2", "c2": "64.3", "c3": "58.2", "bar": "#468f84"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Kimi Code", "primary": true, "score": 36.2, "ci": "[26.2, 46.7]", "c1": "53.8", "c2": "91.0", "c3": "75.0", "bar": "#459dcc"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 23.3, "ci": "[13.8, 33.8]", "c1": "50.4", "c2": "84.8", "c3": "64.5", "bar": "#6aa89e"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 21.9, "ci": "[13.8, 31.0]", "c1": "35.3", "c2": "42.4", "c3": "37.9", "bar": "#6aa89e"}, {"model": "Grok 4.7", "vendor": "xai", "harness": "Shared loop", "primary": true, "score": 10.5, "ci": "[5.2, 16.7]", "c1": "23.1", "c2": "44.3", "c3": "23.5", "bar": "#6f8f9f"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 9.5, "ci": "[4.8, 15.2]", "c1": "20.6", "c2": "23.3", "c3": "19.4", "bar": "#6aa89e"}, {"model": "Gemini 3.1 Pro", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 3.3, "ci": "[0.5, 7.6]", "c1": "14.2", "c2": "50.0", "c3": "18.6", "bar": "#5d7ddd"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Shared loop", "primary": false, "score": 1.9, "ci": "[0.0, 4.3]", "c1": "18.7", "c2": "51.0", "c3": "14.1", "bar": "#459dcc"}, {"model": "Qwen 3.8 Max", "vendor": "qwen", "harness": "Shared loop", "primary": true, "score": 1.0, "ci": "[0.0, 2.4]", "c1": "17.7", "c2": "44.8", "c3": "16.0", "bar": "#8970d5"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Kimi Code", "primary": true, "score": 1.0, "ci": "[0.0, 2.9]", "c1": "9.8", "c2": "13.8", "c3": "3.5", "bar": "#459dcc"}, {"model": "Gemini 3.8 Flash", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 0.5, "ci": "[0.0, 1.4]", "c1": "8.7", "c2": "13.8", "c3": "2.2", "bar": "#5d7ddd"}, {"model": "Gemini 4 Argon", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "8.2", "c2": "1.4", "c3": "0.2", "bar": "#5d7ddd"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Shared loop", "primary": false, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "8.2", "c2": "2.4", "c3": "0.3", "bar": "#459dcc"}]}, "agent_text": {"title": "Coding Agents · Text-to-Code (Full Pick-100 · 58 tasks × 5 runs, frozen v1.2.18)", "accent": "iris", "cols": ["L1 (%)", "T2 Score", "L0", "Chk"], "rows": [{"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Claude Code", "primary": true, "score": 84.1, "ci": "[76.6, 91.0]", "c1": "85.2", "c2": "100.0", "c3": "96.6", "bar": "#cf7e60"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Codex", "primary": true, "score": 79.3, "ci": "[70.7, 87.6]", "c1": "83.0", "c2": "100.0", "c3": "97.2", "bar": "#468f84"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 68.6, "ci": "[58.3, 78.3]", "c1": "76.7", "c2": "97.2", "c3": "91.4", "bar": "#6aa89e"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Codex", "primary": true, "score": 67.2, "ci": "[56.9, 77.9]", "c1": "83.1", "c2": "100.0", "c3": "95.4", "bar": "#468f84"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Codex", "primary": true, "score": 67.2, "ci": "[57.2, 77.6]", "c1": "82.5", "c2": "100.0", "c3": "95.6", "bar": "#468f84"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Kimi Code", "primary": true, "score": 61.7, "ci": "[52.1, 71.0]", "c1": "66.3", "c2": "97.6", "c3": "87.9", "bar": "#459dcc"}, {"model": "DeepSeek V4 Pro", "vendor": "deepseek", "harness": "DeepSeek H.", "primary": true, "score": 56.6, "ci": "[48.3, 64.8]", "c1": "53.7", "c2": "91.4", "c3": "80.1", "bar": "#5d7ddd"}, {"model": "Grok 4.7", "vendor": "xai", "harness": "Shared loop", "primary": true, "score": 54.1, "ci": "[45.5, 63.1]", "c1": "58.9", "c2": "76.6", "c3": "68.8", "bar": "#6f8f9f"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Kimi Code", "primary": true, "score": 49.3, "ci": "[39.7, 59.3]", "c1": "66.4", "c2": "100.0", "c3": "88.9", "bar": "#459dcc"}, {"model": "DeepSeek V4 Pro", "vendor": "deepseek", "harness": "Shared loop", "primary": false, "score": 49.3, "ci": "[40.3, 57.9]", "c1": "52.4", "c2": "91.7", "c3": "77.2", "bar": "#5d7ddd"}, {"model": "Gemini 3.1 Pro", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 47.6, "ci": "[39.3, 55.5]", "c1": "51.7", "c2": "96.6", "c3": "79.8", "bar": "#5d7ddd"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 43.1, "ci": "[34.5, 52.1]", "c1": "61.2", "c2": "72.8", "c3": "67.7", "bar": "#6aa89e"}, {"model": "Gemini 3.8 Flash", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 41.0, "ci": "[34.1, 47.6]", "c1": "37.0", "c2": "61.0", "c3": "52.2", "bar": "#5d7ddd"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Shared loop", "primary": false, "score": 38.3, "ci": "[29.7, 46.9]", "c1": "57.9", "c2": "81.7", "c3": "66.9", "bar": "#459dcc"}, {"model": "Gemini 4 Argon", "vendor": "google", "harness": "Shared loop", "primary": true, "score": 36.9, "ci": "[29.0, 44.8]", "c1": "40.3", "c2": "43.1", "c3": "40.0", "bar": "#5d7ddd"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Shared loop", "primary": false, "score": 33.8, "ci": "[26.2, 41.0]", "c1": "38.5", "c2": "52.1", "c3": "48.8", "bar": "#6aa89e"}, {"model": "Qwen 3.8 Max", "vendor": "qwen", "harness": "Shared loop", "primary": true, "score": 28.6, "ci": "[21.4, 35.9]", "c1": "44.7", "c2": "80.7", "c3": "59.3", "bar": "#8970d5"}, {"model": "GLM-5.3", "vendor": "glm", "harness": "Shared loop", "primary": true, "score": 3.4, "ci": "[0.7, 7.6]", "c1": "8.0", "c2": "14.5", "c3": "7.0", "bar": "#8292aa"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Shared loop", "primary": false, "score": 0.0, "ci": "[0.0, 6.2]", "c1": "2.7", "c2": "1.0", "c3": "0.5", "bar": "#459dcc"}]}, "single_video": {"title": "Single API Call · Video-to-Code (Full Pick-100 · 42 tasks × 5 runs · 16 models incl. GPT-6.2, frozen v1.2.18)", "accent": "teal", "cols": ["L1 (%)", "Chk", "L0", "T2 Score"], "rows": [{"model": "GPT-6.2 Astra", "vendor": "openai", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 47.6, "ci": "[35.7, 59.5]", "c1": "81.7", "c2": "100.0", "c3": "—", "bar": "#186f71"}, {"model": "GPT-6.2 Sol", "vendor": "openai", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 41.4, "ci": "[31.0, 51.9]", "c1": "76.5", "c2": "100.0", "c3": "—", "bar": "#2d827e"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Single API", "primary": true, "score": 31.4, "ci": "[20.0, 43.3]", "c1": "79.6", "c2": "97.6", "c3": "64.5", "bar": "#468f84"}, {"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Single API", "primary": true, "score": 28.6, "ci": "[18.1, 40.5]", "c1": "66.2", "c2": "79.5", "c3": "53.6", "bar": "#cf7e60"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Single API", "primary": true, "score": 23.3, "ci": "[14.3, 33.3]", "c1": "72.9", "c2": "99.5", "c3": "57.5", "bar": "#468f84"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Single API", "primary": true, "score": 16.2, "ci": "[8.6, 25.2]", "c1": "71.7", "c2": "98.1", "c3": "55.6", "bar": "#468f84"}, {"model": "Qwen 4 Max", "vendor": "qwen", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 5.7, "ci": "[1.4, 10.5]", "c1": "37.8", "c2": "70.0", "c3": "—", "bar": "#7a5fd1"}, {"model": "Gemini 4 Argon", "vendor": "google", "harness": "Single API", "primary": true, "score": 4.8, "ci": "[0.5, 10.5]", "c1": "35.4", "c2": "66.2", "c3": "35.1", "bar": "#5d7ddd"}, {"model": "Qwen 3.8 Max", "vendor": "qwen", "harness": "Single API", "primary": true, "score": 1.9, "ci": "[0.0, 5.7]", "c1": "40.4", "c2": "96.2", "c3": "28.2", "bar": "#8970d5"}, {"model": "Grok 4.7", "vendor": "xai", "harness": "Single API", "primary": true, "score": 1.4, "ci": "[0.0, 4.3]", "c1": "22.4", "c2": "66.2", "c3": "24.9", "bar": "#6f8f9f"}, {"model": "HY-4 Flash", "vendor": "hy", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 0.5, "ci": "[0.0, 1.4]", "c1": "40.9", "c2": "98.6", "c3": "—", "bar": "#2d7ec8"}, {"model": "Gemini 3.8 Flash", "vendor": "google", "harness": "Single API", "primary": true, "score": 0.5, "ci": "[0.0, 1.4]", "c1": "21.2", "c2": "59.5", "c3": "25.1", "bar": "#5d7ddd"}, {"model": "Gemini 3.1 Pro", "vendor": "google", "harness": "Single API", "primary": true, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "28.7", "c2": "98.1", "c3": "24.1", "bar": "#5d7ddd"}, {"model": "DeepSeek V4.1 Flash", "vendor": "deepseek", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "15.7", "c2": "39.5", "c3": "—", "bar": "#5d7ddd"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Single API", "primary": false, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "0.0", "c2": "0.0", "c3": "1.7", "bar": "#459dcc"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Single API", "primary": false, "score": 0.0, "ci": "[0.0, 8.4]", "c1": "0.5", "c2": "0.5", "c3": "1.7", "bar": "#459dcc"}]}, "single_text": {"title": "Single API Call · Text-to-Code (Full Pick-100 · 58 tasks × 5 runs · 18 models incl. GPT-6.2, frozen v1.2.18)", "accent": "iris", "cols": ["L1 (%)", "Chk", "L0", "T2 Score"], "rows": [{"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Single API", "primary": true, "score": 80.0, "ci": "[72.8, 86.9]", "c1": "91.6", "c2": "95.9", "c3": "84.7", "bar": "#cf7e60"}, {"model": "Grok 4.7", "vendor": "xai", "harness": "Single API", "primary": true, "score": 64.5, "ci": "[55.9, 72.8]", "c1": "79.6", "c2": "88.3", "c3": "71.5", "bar": "#6f8f9f"}, {"model": "GPT-6.1 Terra", "vendor": "openai", "harness": "Single API", "primary": true, "score": 59.0, "ci": "[48.6, 69.3]", "c1": "86.2", "c2": "100.0", "c3": "72.3", "bar": "#468f84"}, {"model": "Gemini 4 Argon", "vendor": "google", "harness": "Single API", "primary": true, "score": 55.5, "ci": "[47.9, 62.4]", "c1": "68.1", "c2": "73.8", "c3": "57.5", "bar": "#5d7ddd"}, {"model": "GPT-6.2 Sol", "vendor": "openai", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 54.1, "ci": "[44.5, 63.8]", "c1": "84.2", "c2": "100.0", "c3": "—", "bar": "#2d827e"}, {"model": "Gemini 3.8 Flash", "vendor": "google", "harness": "Single API", "primary": true, "score": 52.8, "ci": "[43.4, 61.7]", "c1": "74.8", "c2": "84.8", "c3": "55.7", "bar": "#5d7ddd"}, {"model": "Qwen 3.8 Max", "vendor": "qwen", "harness": "Single API", "primary": true, "score": 50.3, "ci": "[41.4, 59.3]", "c1": "82.8", "c2": "98.3", "c3": "61.8", "bar": "#8970d5"}, {"model": "GPT-6.2 Astra", "vendor": "openai", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 50.0, "ci": "[39.3, 60.7]", "c1": "83.2", "c2": "100.0", "c3": "—", "bar": "#186f71"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Single API", "primary": true, "score": 49.7, "ci": "[39.3, 60.7]", "c1": "84.3", "c2": "99.3", "c3": "73.1", "bar": "#468f84"}, {"model": "GPT-6.1 Sol", "vendor": "openai", "harness": "Single API", "primary": true, "score": 49.0, "ci": "[38.6, 59.3]", "c1": "86.9", "c2": "99.7", "c3": "72.5", "bar": "#468f84"}, {"model": "Gemini 3.1 Pro", "vendor": "google", "harness": "Single API", "primary": true, "score": 47.9, "ci": "[39.3, 56.6]", "c1": "76.7", "c2": "88.6", "c3": "52.4", "bar": "#5d7ddd"}, {"model": "Qwen 4 Max", "vendor": "qwen", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 47.6, "ci": "[37.9, 57.6]", "c1": "76.2", "c2": "90.0", "c3": "—", "bar": "#7a5fd1"}, {"model": "HY-4 Flash", "vendor": "hy", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 37.6, "ci": "[29.3, 45.5]", "c1": "79.2", "c2": "99.0", "c3": "—", "bar": "#2d7ec8"}, {"model": "DeepSeek V4.1 Flash", "vendor": "deepseek", "harness": "Single API", "tag": "Post-Sub", "primary": true, "score": 33.4, "ci": "[26.6, 40.7]", "c1": "53.1", "c2": "59.3", "c3": "—", "bar": "#5d7ddd"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Single API", "primary": true, "score": 21.0, "ci": "[13.4, 29.3]", "c1": "35.6", "c2": "38.3", "c3": "26.9", "bar": "#459dcc"}, {"model": "Kimi K3", "vendor": "kimi", "harness": "Single API", "primary": false, "score": 5.2, "ci": "[1.0, 10.0]", "c1": "8.4", "c2": "9.0", "c3": "7.4", "bar": "#459dcc"}, {"model": "DeepSeek V4 Pro", "vendor": "deepseek", "harness": "Single API", "primary": false, "score": 3.4, "ci": "[1.0, 6.2]", "c1": "5.9", "c2": "6.2", "c3": "6.5", "bar": "#5d7ddd"}, {"model": "GLM-5.3", "vendor": "glm", "harness": "Single API", "primary": false, "score": 1.7, "ci": "[0.0, 4.8]", "c1": "3.0", "c2": "3.4", "c3": "4.1", "bar": "#8292aa"}]}, "pilot24_video": {"title": "Controlled Agents · Pilot-24 Video (Exact same 12 clean tasks × 3 runs · Head-to-Head incl. GPT-6.2 & Opus 5.5)", "accent": "teal", "cols": ["L1_net (%)", "L0", "Copies", "Steps"], "rows": [{"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Claude Code (A4)", "primary": true, "score": 80.6, "ci": "n=36 · A4 CLI", "c1": "83.3", "c2": "1", "c3": "CLI", "bar": "#cf7e60"}, {"model": "Claude Opus 5.5", "vendor": "claude", "harness": "A3 Visual Agent", "primary": true, "score": 77.8, "ci": "n=36 · A3 64k", "c1": "88.9", "c2": "0", "c3": "24.7", "bar": "#de9578"}, {"model": "GPT-6.2 Astra", "vendor": "openai", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 77.8, "ci": "[58.3, 94.4]", "c1": "80.6", "c2": "3", "c3": "29.1", "bar": "#186f71"}, {"model": "GPT-6.2 Sol", "vendor": "openai", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 69.4, "ci": "[47.2, 88.9]", "c1": "75.0", "c2": "1", "c3": "29.1", "bar": "#2d827e"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "A3 Visual Agent", "primary": true, "score": 52.8, "ci": "n=36 · A3 64k", "c1": "80.6", "c2": "2", "c3": "21.1", "bar": "#468f84"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Codex (A4)", "primary": true, "score": 47.2, "ci": "n=36 · A4 CLI", "c1": "97.2", "c2": "15", "c3": "CLI", "bar": "#6aa89e"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Kimi Code (A4)", "primary": true, "score": 41.7, "ci": "n=36 · A4 CLI", "c1": "94.4", "c2": "3", "c3": "CLI", "bar": "#459dcc"}, {"model": "Qwen 4 Max", "vendor": "qwen", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 2.8, "ci": "[0.0, 8.3]", "c1": "8.3", "c2": "0", "c3": "42.2", "bar": "#7a5fd1"}, {"model": "HY-4", "vendor": "hy", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 2.8, "ci": "[0.0, 8.3]", "c1": "58.3", "c2": "3", "c3": "15.5", "bar": "#2d7ec8"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "A3 Visual Agent", "primary": false, "score": 0.0, "ci": "n=36 · A3 64k", "c1": "22.2", "c2": "1", "c3": "55.6", "bar": "#459dcc"}]}, "pilot24_text": {"title": "Controlled Agents · Pilot-24 Text (Exact same 12 clean tasks × 3 runs · Head-to-Head incl. GPT-6.2 & Opus 5.5)", "accent": "iris", "cols": ["L1_net (%)", "L0", "Copies", "Steps"], "rows": [{"model": "Claude Opus 5.5", "vendor": "claude", "harness": "Claude Code (A4)", "primary": true, "score": 88.9, "ci": "n=36 · A4 CLI", "c1": "100.0", "c2": "0", "c3": "CLI", "bar": "#cf7e60"}, {"model": "GPT-6.2 Sol", "vendor": "openai", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 86.1, "ci": "[69.4, 100.0]", "c1": "100.0", "c2": "0", "c3": "15.4", "bar": "#2d827e"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "Codex (A4)", "primary": true, "score": 86.1, "ci": "n=36 · A4 CLI", "c1": "100.0", "c2": "0", "c3": "CLI", "bar": "#468f84"}, {"model": "Claude Opus 5.5", "vendor": "claude", "harness": "A3 Visual Agent", "primary": true, "score": 83.3, "ci": "n=36 · A3 64k", "c1": "100.0", "c2": "0", "c3": "9.2", "bar": "#de9578"}, {"model": "GPT-6.2 Astra", "vendor": "openai", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 83.3, "ci": "[66.7, 97.2]", "c1": "97.2", "c2": "0", "c3": "11.8", "bar": "#186f71"}, {"model": "GPT-6 Astra", "vendor": "openai", "harness": "A3 Visual Agent", "primary": true, "score": 80.6, "ci": "n=36 · A3 64k", "c1": "97.2", "c2": "0", "c3": "5.6", "bar": "#6aa89e"}, {"model": "Qwen 4 Max", "vendor": "qwen", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 58.3, "ci": "[36.1, 80.6]", "c1": "97.2", "c2": "0", "c3": "33.8", "bar": "#7a5fd1"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "Kimi Code (A4)", "primary": true, "score": 44.4, "ci": "n=36 · A4 CLI", "c1": "100.0", "c2": "0", "c3": "CLI", "bar": "#459dcc"}, {"model": "HY-4", "vendor": "hy", "harness": "A3 Visual Agent", "tag": "Post-Sub", "primary": true, "score": 33.3, "ci": "[16.7, 50.0]", "c1": "88.9", "c2": "0", "c3": "33.2", "bar": "#2d7ec8"}, {"model": "Kimi K3.1 Pro", "vendor": "kimi", "harness": "A3 Visual Agent", "primary": false, "score": 25.0, "ci": "n=36 · A3 64k", "c1": "69.4", "c2": "0", "c3": "33.5", "bar": "#459dcc"}, {"model": "GLM-5.3", "vendor": "glm", "harness": "A3 Visual Agent", "primary": true, "score": 2.8, "ci": "n=36 · A3 64k", "c1": "30.6", "c2": "0", "c3": "19.4", "bar": "#8292aa"}]}};
+  const MASTER = {"agents_100": {"label": "Agents (100)", "subtitle": "Full Pick-100 (42 Video + 58 Text × 5 runs, frozen v1.2.18, 229/880 pixel copies zeroed). Overall = unweighted mean of Video L1 & Text L1. Click any column header to sort & spotlight; click any row or bump curve to pin highlight.", "cols": [{"k": "ov", "label": "Overall"}, {"k": "v", "label": "Video"}, {"k": "t", "label": "Text"}, {"k": "hv", "label": "Hard V"}, {"k": "ht", "label": "Hard T"}, {"k": "pv", "label": "Pixel V"}], "rows": [{"id": "opus55", "model": "Claude Opus 5.5", "vendor": "claude", "badge": "Frozen", "primary": true, "harness": "Claude Code", "l0": "87.6%", "out": "48.0k", "min": "24.7m", "ov": 77.3, "v": 70.5, "t": 84.1, "hv": 66.2, "ht": 67.0, "pv": 72.4, "c": "#0ea5e9"}, {"id": "g61t", "model": "GPT-6.1 Terra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Codex", "l0": "72.4%", "out": "23.5k", "min": "8.5m", "ov": 61.6, "v": 43.8, "t": 79.3, "hv": 40.0, "ht": 67.0, "pv": 51.9, "c": "#e05a3a"}, {"id": "g6a", "model": "GPT-6 Astra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Codex", "l0": "68.6%", "out": "31.3k", "min": "18.1m", "ov": 56.7, "v": 46.2, "t": 67.2, "hv": 44.1, "ht": 59.0, "pv": 49.5, "c": "#10b981"}, {"id": "g61s", "model": "GPT-6.1 Sol", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Codex", "l0": "64.3%", "out": "33.7k", "min": "18.6m", "ov": 53.9, "v": 40.5, "t": 67.2, "hv": 39.3, "ht": 62.0, "pv": 44.3, "c": "#d97706"}, {"id": "g61t_sh", "model": "GPT-6.1 Terra", "vendor": "openai", "badge": "Frozen", "primary": false, "harness": "Shared", "l0": "84.8%", "out": "9.0k", "min": "3.2m", "ov": 46.0, "v": 23.3, "t": 68.6, "hv": 13.1, "ht": 45.0, "pv": 35.7, "c": "#64748b"}, {"id": "k31", "model": "Kimi K3.1 Pro", "vendor": "kimi", "badge": "Frozen", "primary": true, "harness": "Kimi Code", "l0": "91.0%", "out": "—", "min": "28.5m", "ov": 42.8, "v": 36.2, "t": 49.3, "hv": 27.6, "ht": 36.0, "pv": 46.7, "c": "#6366f1"}, {"id": "g6a_sh", "model": "GPT-6 Astra", "vendor": "openai", "badge": "Frozen", "primary": false, "harness": "Shared", "l0": "42.4%", "out": "65.3k", "min": "17.6m", "ov": 32.5, "v": 21.9, "t": 43.1, "hv": 17.2, "ht": 34.0, "pv": 26.2, "c": "#64748b"}, {"id": "grok47", "model": "Grok 4.7", "vendor": "xai", "badge": "Frozen", "primary": true, "harness": "Shared", "l0": "44.3%", "out": "91.9k", "min": "30.9m", "ov": 32.3, "v": 10.5, "t": 54.1, "hv": 6.2, "ht": 34.0, "pv": 14.3, "c": "#64748b"}, {"id": "k3", "model": "Kimi K3", "vendor": "kimi", "badge": "Frozen", "primary": true, "harness": "Kimi Code", "l0": "13.8%", "out": "—", "min": "29.8m", "ov": 31.4, "v": 1.0, "t": 61.7, "hv": 0.0, "ht": 41.0, "pv": 1.0, "c": "#64748b"}, {"id": "gem31", "model": "Gemini 3.1 Pro", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Shared", "l0": "50.0%", "out": "49.0k", "min": "21.7m", "ov": 25.5, "v": 3.3, "t": 47.6, "hv": 1.4, "ht": 36.0, "pv": 5.7, "c": "#3b82f6"}, {"id": "g61s_sh", "model": "GPT-6.1 Sol", "vendor": "openai", "badge": "Frozen", "primary": false, "harness": "Shared", "l0": "23.3%", "out": "78.6k", "min": "15.3m", "ov": 21.7, "v": 9.5, "t": 33.8, "hv": 7.6, "ht": 26.0, "pv": 14.8, "c": "#64748b"}, {"id": "gem38", "model": "Gemini 3.8 Flash", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Shared", "l0": "13.8%", "out": "43.8k", "min": "17.1m", "ov": 20.8, "v": 0.5, "t": 41.0, "hv": 0.7, "ht": 31.0, "pv": 0.5, "c": "#3b82f6"}, {"id": "k31_sh", "model": "Kimi K3.1 Pro", "vendor": "kimi", "badge": "Frozen", "primary": false, "harness": "Shared", "l0": "51.0%", "out": "31.6k", "min": "29.2m", "ov": 20.1, "v": 1.9, "t": 38.3, "hv": 0.0, "ht": 22.0, "pv": 5.7, "c": "#64748b"}, {"id": "gem4a", "model": "Gemini 4 Argon", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Shared", "l0": "1.4%", "out": "100.3k", "min": "33.4m", "ov": 18.5, "v": 0.0, "t": 36.9, "hv": 0.0, "ht": 27.0, "pv": 0.0, "c": "#3b82f6"}, {"id": "qwen38", "model": "Qwen 3.8 Max", "vendor": "qwen", "badge": "Frozen", "primary": true, "harness": "Shared", "l0": "44.8%", "out": "73.1k", "min": "32.0m", "ov": 14.8, "v": 1.0, "t": 28.6, "hv": 0.0, "ht": 20.0, "pv": 7.6, "c": "#8b5cf6"}]}, "single_100": {"label": "Single API (100 · 14 Models)", "subtitle": "Unified Single-Request Pick-100 (42 Video + 58 Text × 5 runs = 500 runs/model, frozen v1.2.18). Merges Frozen Table 2 baselines with Post-Sub GPT-6.2 Astra/Sol, Qwen 4 Max, HY-4 Flash & DeepSeek V4.1 Flash apples-to-apples.", "cols": [{"k": "ov", "label": "Overall"}, {"k": "v", "label": "Video"}, {"k": "t", "label": "Text"}, {"k": "hv", "label": "Hard V"}, {"k": "ht", "label": "Hard T"}, {"k": "cv", "label": "Chk V"}], "rows": [{"id": "opus55", "model": "Claude Opus 5.5", "vendor": "claude", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "79.5%", "out": "43.5k", "min": "7.2m", "ov": 54.3, "v": 28.6, "t": 80.0, "hv": 21.4, "ht": 69.0, "cv": 66.2, "c": "#e05a3a"}, {"id": "g62a", "model": "GPT-6.2 Astra", "vendor": "openai", "badge": "Post-Sub", "primary": true, "harness": "Single 64k", "l0": "100.0%", "out": "—", "min": "—", "ov": 48.8, "v": 47.6, "t": 50.0, "hv": 36.6, "ht": 46.0, "cv": 81.7, "c": "#0ea5e9"}, {"id": "g62s", "model": "GPT-6.2 Sol", "vendor": "openai", "badge": "Post-Sub", "primary": true, "harness": "Single 64k", "l0": "100.0%", "out": "—", "min": "—", "ov": 47.8, "v": 41.4, "t": 54.1, "hv": 29.0, "ht": 43.0, "cv": 76.5, "c": "#10b981"}, {"id": "g61t", "model": "GPT-6.1 Terra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "99.5%", "out": "7.8k", "min": "0.9m", "ov": 41.2, "v": 23.3, "t": 59.0, "hv": 11.0, "ht": 39.0, "cv": 72.9, "c": "#d97706"}, {"id": "g6a", "model": "GPT-6 Astra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "97.6%", "out": "11.8k", "min": "3.4m", "ov": 40.6, "v": 31.4, "t": 49.7, "hv": 17.2, "ht": 39.0, "cv": 79.6, "c": "#0d9488"}, {"id": "grok47", "model": "Grok 4.7", "vendor": "xai", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "66.2%", "out": "144.7k", "min": "32.7m", "ov": 33.0, "v": 1.4, "t": 64.5, "hv": 0.0, "ht": 45.0, "cv": 22.4, "c": "#64748b"}, {"id": "g61s", "model": "GPT-6.1 Sol", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "98.1%", "out": "9.1k", "min": "2.6m", "ov": 32.6, "v": 16.2, "t": 49.0, "hv": 9.0, "ht": 35.0, "cv": 71.7, "c": "#64748b"}, {"id": "gem4a", "model": "Gemini 4 Argon", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Single 32k", "l0": "66.2%", "out": "19.8k", "min": "4.8m", "ov": 30.2, "v": 4.8, "t": 55.5, "hv": 1.4, "ht": 49.0, "cv": 35.4, "c": "#3b82f6"}, {"id": "qwen4", "model": "Qwen 4 Max", "vendor": "qwen", "badge": "Post-Sub", "primary": true, "harness": "Single 64k", "l0": "70.0%", "out": "—", "min": "—", "ov": 26.7, "v": 5.7, "t": 47.6, "hv": 1.4, "ht": 31.0, "cv": 37.8, "c": "#8b5cf6"}, {"id": "gem38", "model": "Gemini 3.8 Flash", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "59.5%", "out": "30.5k", "min": "4.1m", "ov": 26.7, "v": 0.5, "t": 52.8, "hv": 0.0, "ht": 29.0, "cv": 21.2, "c": "#3b82f6"}, {"id": "qwen38", "model": "Qwen 3.8 Max", "vendor": "qwen", "badge": "Frozen", "primary": true, "harness": "Single 32k", "l0": "96.2%", "out": "41.3k", "min": "15.7m", "ov": 26.1, "v": 1.9, "t": 50.3, "hv": 0.0, "ht": 39.0, "cv": 40.4, "c": "#8b5cf6"}, {"id": "gem31", "model": "Gemini 3.1 Pro", "vendor": "google", "badge": "Frozen", "primary": true, "harness": "Single 64k", "l0": "98.1%", "out": "39.5k", "min": "6.5m", "ov": 24.0, "v": 0.0, "t": 47.9, "hv": 0.0, "ht": 34.0, "cv": 28.7, "c": "#3b82f6"}, {"id": "hy4f", "model": "HY-4 Flash", "vendor": "hy", "badge": "Post-Sub", "primary": true, "harness": "Single 64k", "l0": "98.6%", "out": "—", "min": "—", "ov": 19.1, "v": 0.5, "t": 37.6, "hv": 0.0, "ht": 26.0, "cv": 40.9, "c": "#2563eb"}, {"id": "dsv41", "model": "DeepSeek V4.1 Flash", "vendor": "deepseek", "badge": "Post-Sub", "primary": true, "harness": "Single 64k", "l0": "39.5%", "out": "—", "min": "—", "ov": 16.7, "v": 0.0, "t": 33.4, "hv": 0.0, "ht": 21.0, "cv": 15.7, "c": "#4f46e5"}, {"id": "k31", "model": "Kimi K3.1 Pro", "vendor": "kimi", "badge": "Frozen", "primary": false, "harness": "Single 32k", "l0": "0.0%", "out": "32.0k", "min": "20.0m", "ov": 10.5, "v": 0.0, "t": 21.0, "hv": 0.0, "ht": 6.0, "cv": 0.0, "c": "#64748b"}, {"id": "k3", "model": "Kimi K3", "vendor": "kimi", "badge": "Frozen", "primary": false, "harness": "Single 32k", "l0": "0.5%", "out": "32.0k", "min": "14.3m", "ov": 2.6, "v": 0.0, "t": 5.2, "hv": 0.0, "ht": 2.0, "cv": 0.5, "c": "#64748b"}]}, "pilot_24": {"label": "A3 Pilot-24 (Head-to-Head)", "subtitle": "Controlled 24-task clean stratified comparison (12 Video + 12 Text × 3 runs = 36/cell, frozen v1.2.18). Compares GPT-6.2 Astra/Sol, Claude Opus 5.5, GPT-6 Astra, Kimi K3.1 Pro, Qwen 4 Max & HY-4 on the exact same 24 tasks.", "cols": [{"k": "ov", "label": "Overall"}, {"k": "v", "label": "Video-24"}, {"k": "t", "label": "Text-24"}, {"k": "l0v", "label": "L0 Vid"}, {"k": "l0t", "label": "L0 Txt"}], "rows": [{"id": "opus_a4", "model": "Claude Opus 5.5", "vendor": "claude", "badge": "Frozen", "primary": true, "harness": "Claude Code", "l0": "83.3%", "out": "CLI", "min": "Cp=1", "ov": 84.8, "v": 80.6, "t": 88.9, "l0v": 83.3, "l0t": 100.0, "c": "#0ea5e9"}, {"id": "opus_a3", "model": "Claude Opus 5.5", "vendor": "claude", "badge": "Frozen", "primary": true, "harness": "A3 Visual", "l0": "88.9%", "out": "24.7", "min": "Cp=0", "ov": 80.6, "v": 77.8, "t": 83.3, "l0v": 88.9, "l0t": 100.0, "c": "#e05a3a"}, {"id": "g62a_a3", "model": "GPT-6.2 Astra", "vendor": "openai", "badge": "Post-Sub", "primary": true, "harness": "A3 Visual", "l0": "80.6%", "out": "29.1", "min": "Cp=3", "ov": 80.6, "v": 77.8, "t": 83.3, "l0v": 80.6, "l0t": 97.2, "c": "#10b981"}, {"id": "g62s_a3", "model": "GPT-6.2 Sol", "vendor": "openai", "badge": "Post-Sub", "primary": true, "harness": "A3 Visual", "l0": "75.0%", "out": "29.1", "min": "Cp=1", "ov": 77.8, "v": 69.4, "t": 86.1, "l0v": 75.0, "l0t": 100.0, "c": "#d97706"}, {"id": "g6a_a3", "model": "GPT-6 Astra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "A3 Visual", "l0": "80.6%", "out": "21.1", "min": "Cp=2", "ov": 66.7, "v": 52.8, "t": 80.6, "l0v": 80.6, "l0t": 97.2, "c": "#64748b"}, {"id": "g6a_a4", "model": "GPT-6 Astra", "vendor": "openai", "badge": "Frozen", "primary": true, "harness": "Codex", "l0": "97.2%", "out": "CLI", "min": "Cp=15", "ov": 66.7, "v": 47.2, "t": 86.1, "l0v": 97.2, "l0t": 100.0, "c": "#64748b"}, {"id": "k31_a4", "model": "Kimi K3.1 Pro", "vendor": "kimi", "badge": "Frozen", "primary": true, "harness": "Kimi Code", "l0": "94.4%", "out": "CLI", "min": "Cp=3", "ov": 43.1, "v": 41.7, "t": 44.4, "l0v": 94.4, "l0t": 100.0, "c": "#6366f1"}, {"id": "qwen4_a3", "model": "Qwen 4 Max", "vendor": "qwen", "badge": "Post-Sub", "primary": true, "harness": "A3 Visual", "l0": "8.3%", "out": "42.2", "min": "Cp=0", "ov": 30.6, "v": 2.8, "t": 58.3, "l0v": 8.3, "l0t": 97.2, "c": "#8b5cf6"}, {"id": "hy4_a3", "model": "HY-4", "vendor": "hy", "badge": "Post-Sub", "primary": true, "harness": "A3 Visual", "l0": "58.3%", "out": "15.5", "min": "Cp=3", "ov": 18.1, "v": 2.8, "t": 33.3, "l0v": 58.3, "l0t": 88.9, "c": "#2563eb"}, {"id": "k31_a3", "model": "Kimi K3.1 Pro", "vendor": "kimi", "badge": "Frozen", "primary": false, "harness": "A3 Visual", "l0": "22.2%", "out": "55.6", "min": "Cp=1", "ov": 12.5, "v": 0.0, "t": 25.0, "l0v": 22.2, "l0t": 69.4, "c": "#64748b"}]}};
+  const PARETO = {"single_text": {"xlabel": "Mean output tokens per task (thousands, log scale)", "unit": "k tok", "ticks": [6, 10, 20, 40, 80, 120], "pts": [{"name": "GPT-6.1 Sol", "vendor": "openai", "x": 6.9, "y": 72.5}, {"name": "GPT-6.1 Terra", "vendor": "openai", "x": 8.0, "y": 72.3}, {"name": "GPT-6 Astra", "vendor": "openai", "x": 8.2, "y": 73.1}, {"name": "Gemini 4 Argon", "vendor": "google", "x": 13.7, "y": 57.5}, {"name": "Claude Opus 5.5", "vendor": "claude", "x": 20.9, "y": 84.7}, {"name": "Kimi K3.1 Pro", "vendor": "kimi", "x": 30.0, "y": 26.9}, {"name": "Gemini 3.1 Pro", "vendor": "google", "x": 33.3, "y": 52.4}, {"name": "Gemini 3.8 Flash", "vendor": "google", "x": 35.0, "y": 55.7}, {"name": "Qwen 3.8 Max", "vendor": "qwen", "x": 63.7, "y": 61.8}, {"name": "Grok 4.7", "vendor": "xai", "x": 112.8, "y": 71.5}]}, "single_video": {"xlabel": "Mean output tokens per task (thousands, log scale)", "unit": "k tok", "ticks": [6, 10, 20, 40, 80, 140], "pts": [{"name": "GPT-6.1 Terra", "vendor": "openai", "x": 7.8, "y": 57.5}, {"name": "GPT-6.1 Sol", "vendor": "openai", "x": 9.1, "y": 55.6}, {"name": "GPT-6 Astra", "vendor": "openai", "x": 11.8, "y": 64.5}, {"name": "Gemini 4 Argon", "vendor": "google", "x": 19.8, "y": 35.1}, {"name": "Gemini 3.8 Flash", "vendor": "google", "x": 30.5, "y": 25.1}, {"name": "Gemini 3.1 Pro", "vendor": "google", "x": 39.5, "y": 24.1}, {"name": "Qwen 3.8 Max", "vendor": "qwen", "x": 41.3, "y": 28.2}, {"name": "Claude Opus 5.5", "vendor": "claude", "x": 43.5, "y": 53.6}, {"name": "Grok 4.7", "vendor": "xai", "x": 144.7, "y": 24.9}]}, "agent_text": {"xlabel": "Mean agent wall-clock time per task (minutes, log scale)", "unit": "min", "ticks": [3, 5, 10, 15, 25, 35], "pts": [{"name": "GPT-6.1 Terra (Shared)", "vendor": "openai", "x": 3.0, "y": 76.7}, {"name": "GPT-6.1 Terra (Codex)", "vendor": "openai", "x": 3.2, "y": 83.0}, {"name": "Claude Opus 5.5", "vendor": "claude", "x": 5.1, "y": 85.2}, {"name": "GPT-6 Astra (Codex)", "vendor": "openai", "x": 8.0, "y": 83.1}, {"name": "GPT-6.1 Sol (Codex)", "vendor": "openai", "x": 8.5, "y": 82.5}, {"name": "Gemini 3.1 Pro", "vendor": "google", "x": 13.0, "y": 51.7}, {"name": "Kimi K3.1 Pro", "vendor": "kimi", "x": 15.6, "y": 66.4}, {"name": "DeepSeek V4 Pro", "vendor": "deepseek", "x": 22.3, "y": 53.7}, {"name": "Qwen 3.8 Max", "vendor": "qwen", "x": 30.5, "y": 44.7}, {"name": "Grok 4.7", "vendor": "xai", "x": 31.0, "y": 58.9}]}, "agent_video": {"xlabel": "Mean agent wall-clock time per task (minutes, log scale)", "unit": "min", "ticks": [3, 6, 10, 18, 25, 35], "pts": [{"name": "GPT-6.1 Terra (Shared)", "vendor": "openai", "x": 3.2, "y": 50.4}, {"name": "GPT-6.1 Terra (Codex)", "vendor": "openai", "x": 8.5, "y": 58.3}, {"name": "GPT-6 Astra (Codex)", "vendor": "openai", "x": 18.1, "y": 59.0}, {"name": "GPT-6.1 Sol (Codex)", "vendor": "openai", "x": 18.6, "y": 49.2}, {"name": "Gemini 3.1 Pro", "vendor": "google", "x": 21.7, "y": 14.2}, {"name": "Claude Opus 5.5", "vendor": "claude", "x": 24.7, "y": 77.7}, {"name": "Kimi K3.1 Pro", "vendor": "kimi", "x": 28.5, "y": 53.8}, {"name": "Grok 4.7", "vendor": "xai", "x": 30.9, "y": 23.1}, {"name": "Qwen 3.8 Max", "vendor": "qwen", "x": 32.0, "y": 17.7}]}};
+  const GUESS = [{"id": "H205", "title": "H205 · Helios Cooling Manifold (HyperFrames)", "ref": "./assets/guess/H205_ref", "a": {"src": "./assets/guess/H205_pass", "model": "GPT-6 Astra", "l1": true, "chk": 100.0, "l2": 0.71}, "b": {"src": "./assets/guess/H205_fail", "model": "Claude Opus 5.5", "l1": false, "chk": 90.0, "l2": 0.55}}, {"id": "H204", "title": "H204 · ArchiGrid Folding Tower (Remotion)", "ref": "./assets/guess/H204_ref", "a": {"src": "./assets/guess/H204_pass", "model": "GPT-6 Astra", "l1": true, "chk": 100.0, "l2": 0.73}, "b": {"src": "./assets/guess/H204_fail", "model": "Claude Opus 5.5", "l1": false, "chk": 94.0, "l2": 0.59}}, {"id": "H05", "title": "H05 · 3D Motion Reconstruction (Three.js)", "ref": "./assets/guess/H05_ref", "a": {"src": "./assets/guess/H05_pass", "model": "GPT-6.1 Terra", "l1": true, "chk": 100.0, "l2": 0.59}, "b": {"src": "./assets/guess/H05_fail", "model": "Gemini 3.8 Flash", "l1": false, "chk": 29.0, "l2": 0.3}}, {"id": "H46", "title": "H46 · Vector Motion Sequence (Lottie)", "ref": "./assets/guess/H46_ref", "a": {"src": "./assets/guess/H46_pass", "model": "GPT-6 Astra", "l1": true, "chk": 100.0, "l2": 0.85}, "b": {"src": "./assets/guess/H46_fail", "model": "Qwen 3.8 Max", "l1": false, "chk": 9.0, "l2": 0.0}}];
+  
+const VENDOR_SVGS = {
+  claude: '<svg viewBox="0 0 24 24" fill="#D97757"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"/></svg>',
+  openai: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></svg>',
+  google: '<svg viewBox="0 0 24 24" fill="#4285F4"><path d="M12 1.5C12.9 7.2 16.8 11.1 22.5 12c-5.7.9-9.6 4.8-10.5 10.5C11.1 16.8 7.2 12.9 1.5 12 7.2 11.1 11.1 7.2 12 1.5z"/></svg>',
+  deepseek: '<svg viewBox="0 0 24 24" fill="#4D6BFE"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588z"/></svg>',
+  kimi: '<svg viewBox="0 0 24 24"><path d="M21.846 0a1.923 1.923 0 110 3.846H20.15a.226.226 0 01-.227-.226V1.923C19.923.861 20.784 0 21.846 0z" fill="#1783FF"/><path d="M11.065 11.199l7.257-7.2c.137-.136.06-.41-.116-.41H14.3a.164.164 0 00-.117.051l-7.82 7.756c-.122.12-.302.013-.302-.179V3.82c0-.127-.083-.23-.185-.23H3.186c-.103 0-.186.103-.186.23V19.77c0 .128.083.23.186.23h2.69c.103 0 .186-.102.186-.23v-3.25c0-.069.025-.135.069-.178l2.424-2.406a.158.158 0 01.205-.023l6.484 4.772a7.677 7.677 0 003.453 1.283c.108.012.2-.095.2-.23v-3.06c0-.117-.07-.212-.164-.227a5.028 5.028 0 01-2.027-.807l-5.613-4.064c-.117-.078-.132-.279-.028-.381z" fill="currentColor"/></svg>',
+  qwen: '<svg viewBox="0 0 24 24" fill="#6F5CE6"><path d="M12 2L3.5 7v10L12 22l8.5-5V7L12 2zm0 3.2L17.6 8.5v7L12 18.8 6.4 15.5v-7L12 5.2zm0 2.8a4 4 0 100 8 4 4 0 000-8z"/></svg>',
+  glm: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z"/></svg>',
+  hy: '<svg viewBox="0 0 24 24" fill="#1F7AE0"><path d="M3 4h4v6.5h10V4h4v16h-4v-6H7v6H3V4z"/></svg>',
+  xai: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4l7.5 8L3 20h3.2l5.8-6.2L17.8 20H21l-7.5-8L21 4h-3.2L12 10.2 6.2 4H3z"/></svg>',
+};
+
+
+  // Header scroll hairline (morphs smoothly from transparent over 100vh cinema hero to frosted archival paper)
+  const hdr = document.getElementById('site-header');
+  const syncHdr = () => hdr.classList.toggle('is-scrolled', window.scrollY > Math.min(window.innerHeight * 0.62, 460));
+  window.addEventListener('scroll', syncHdr, { passive: true }); syncHdr();
+
+  // Theme toggle (Warm Archival Paper <-> Slate Dark)
+  const root = document.documentElement;
+  const tBtn = document.getElementById('theme-toggle');
+  const tIco = document.getElementById('theme-ico');
+  function applyTheme(dark) {
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    tIco.innerHTML = dark ? '<use href="#i-sun"/>' : '<use href="#i-moon"/>';
+    try { localStorage.setItem('acb_theme', dark ? 'dark' : 'light'); } catch(e) {}
+  }
+  try { if (localStorage.getItem('acb_theme') === 'dark') applyTheme(true); } catch(e) {}
+  tBtn.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') !== 'dark'));
+
+  // Hero Cinema Showreel Pause/Play + Watch Keynote Lightbox Button
+  const heroReel = document.getElementById('hero-reel');
+  const heroBgBtn = document.getElementById('hero-bg-toggle');
+  let reelPaused = false;
+  if (heroBgBtn && heroReel) {
+    heroBgBtn.addEventListener('click', () => {
+      reelPaused = !reelPaused;
+      if (reelPaused) heroReel.pause(); else heroReel.play().catch(() => {});
+      heroBgBtn.textContent = reelPaused ? '▶ Play reel' : '❚❚ Pause reel';
+    });
+  }
+  const heroKnBtn = document.getElementById('hero-keynote-btn');
+  if (heroKnBtn) {
+    heroKnBtn.addEventListener('click', () => openModal('./assets/video/animcodebench_keynote_v4_web.mp4', 'AnimCodeBench · 68-Second Narrated Keynote', 'Background · Motivation · Motion Harness · 11-Stack Showcase · Key Findings'));
+  }
+
+  // Hover-to-play videos on 6 Fanned Pearl Hero Cards
+  document.querySelectorAll('.fan-card').forEach(c => {
+    const v = c.querySelector('video');
+    if (!v) return;
+    c.addEventListener('mouseenter', () => v.play().catch(() => {}));
+    c.addEventListener('mouseleave', () => v.pause());
+  });
+
+  // ==================== (a) MASTER LEADERBOARD + INLINE INTERACTIVE SVG BUMP CHART ====================
+  let curArena = 'agents_100', curCol = 'ov', showAllArena = false;
+  const pinnedIds = new Set();
+  let hoverId = null;
+
+  function renderMaster() {
+    const ds = MASTER[curArena];
+    const cols = ds.cols;
+    if (!cols.some(c => c.k === curCol)) curCol = cols[0].k;
+    document.getElementById('arena-lead').innerHTML =
+      `<span class="b-pill">Frozen</span> Paper Table 2 (v1.2.18) · <span class="b-pill is-dash">Post-Sub</span> late-2026 additions · ${ds.subtitle}`;
+
+    const hasSec = ds.rows.some(r => !r.primary);
+    const expBtn = document.getElementById('arena-expand-btn');
+    expBtn.hidden = !hasSec;
+    if (hasSec) expBtn.textContent = showAllArena ? 'Primary models only' : `Show all ${ds.rows.length} rows`;
+
+    const rows = (showAllArena || !hasSec ? ds.rows : ds.rows.filter(r => r.primary))
+      .slice()
+      .sort((a, b) => (b[curCol] - a[curCol]) || (b.ov - a.ov));
+
+    const N = rows.length;
+    const rankMap = {};
+    cols.forEach(c => {
+      const sorted = rows.slice().sort((a, b) => (b[c.k] - a[c.k]) || (b.ov - a.ov));
+      rankMap[c.k] = {};
+      sorted.forEach((r, idx) => { rankMap[c.k][r.id] = idx + 1; });
+    });
+
+    const thead = document.getElementById('master-thead');
+    const scoreColsHtml = cols.map(c => `<th class="is-sort${c.k === curCol ? ' is-active-col' : ''}" data-sc="${c.k}">${c.label}${c.k === curCol ? ' ↓' : ''}</th>`).join('');
+    const bumpColsHdr = cols.map(c => `<span style="flex:1;text-align:center;font:500 10px/1 var(--font);color:${c.k === curCol ? 'var(--text)' : '#94a3b8'}">${c.label}</span>`).join('');
+    const tel3 = curArena === 'pilot_24' ? 'Steps' : 'Out Tok';
+    const tel4 = curArena === 'pilot_24' ? 'Copies' : 'Wall Min';
+    thead.innerHTML = `
+      <tr class="grp-row">
+        <th colspan="2"></th>
+        <th colspan="${cols.length}">Track &amp; Slice Strict L1 (%)</th>
+        <th>Rank Trajectory (Bump Chart)</th>
+        <th colspan="4">Execution &amp; Cost Telemetry</th>
+      </tr>
+      <tr class="col-row">
+        <th class="is-ctr">#</th>
+        <th class="is-left">Model</th>
+        ${scoreColsHtml}
+        <th style="padding:4px 8px"><div style="display:flex;align-items:center">${bumpColsHdr}</div></th>
+        <th class="is-ctr">Harness</th>
+        <th>L0</th>
+        <th>${tel3}</th>
+        <th>${tel4}</th>
+      </tr>`;
+
+    const rowH = 35, svgH = N * rowH, svgW = 290, padX = 22;
+    const colXs = cols.map((_, ci) => cols.length > 1 ? padX + ci * ((svgW - padX * 2) / (cols.length - 1)) : svgW / 2);
+    const defaultHot = new Set(rows.slice(0, 4).map(r => r.id));
+    const hasPin = pinnedIds.size > 0;
+
+    const drawOrder = rows.slice().sort((a, b) => {
+      const ha = (hasPin ? pinnedIds.has(a.id) : defaultHot.has(a.id)) || hoverId === a.id ? 1 : 0;
+      const hb = (hasPin ? pinnedIds.has(b.id) : defaultHot.has(b.id)) || hoverId === b.id ? 1 : 0;
+      return ha - hb;
+    });
+
+    let svgBody = `<rect x="${(colXs[cols.findIndex(c => c.k === curCol)] - 14).toFixed(1)}" y="0" width="28" height="${svgH}" fill="rgba(15,23,42,0.035)"/>`;
+    drawOrder.forEach(r => {
+      const isActive = hasPin ? pinnedIds.has(r.id) : defaultHot.has(r.id);
+      const isHov = hoverId === r.id;
+      const stroke = (isActive || isHov) ? r.c : '#cbd5e1';
+      const sw = isHov ? 2.8 : (isActive ? 2.0 : 1.0);
+      const dim = (hoverId && !isHov && !pinnedIds.has(r.id)) || (hasPin && !pinnedIds.has(r.id) && !isHov);
+
+      const pts = cols.map((c, ci) => [colXs[ci], (rankMap[c.k][r.id] - 0.5) * rowH, rankMap[c.k][r.id]]);
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const x1 = pts[i][0], y1 = pts[i][1], x2 = pts[i+1][0], y2 = pts[i+1][1], mx = (x1 + x2) / 2;
+        d += ` C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+      let nodes = '';
+      pts.forEach(([x, y, rk]) => {
+        const fill = (isActive || isHov) ? '#ffffff' : '#f8fafc';
+        const tc = (isActive || isHov) ? stroke : '#94a3b8';
+        nodes += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(isActive || isHov) ? 7.5 : 6.2}" fill="${fill}" stroke="${stroke}" stroke-width="${(isActive || isHov) ? 1.8 : 1}"/>`
+              + `<text x="${x.toFixed(1)}" y="${(y + 3.2).toFixed(1)}" text-anchor="middle" fill="${tc}" font-size="8.5" font-weight="700" font-family="var(--mono)">${rk}</text>`;
+      });
+      svgBody += `<g class="bump-g${dim ? ' is-dim' : ''}${isHov ? ' is-hot' : ''}" data-bid="${r.id}"><path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>${nodes}</g>`;
+    });
+
+    const bumpSvg = `<svg class="bump-svg" viewBox="0 0 ${svgW} ${svgH}" style="height:${svgH}px" role="img" aria-label="Interactive rank trajectory bump chart">${svgBody}</svg>`;
+
+    const tbody = document.getElementById('master-tbody');
+    tbody.innerHTML = rows.map((r, i) => {
+      const isPin = pinnedIds.has(r.id);
+      const cells = cols.map(c => `<td class="${c.k === curCol ? 'c-active' : ''}">${r[c.k].toFixed(1)}</td>`).join('');
+      const bdgCls = r.badge === 'Post-Sub' ? 'mod-bdg is-post' : 'mod-bdg';
+      return `<tr class="${isPin ? 'is-pinned' : ''}" style="--pin-c:${r.c}" data-rid="${r.id}">
+        <td class="c-rk">${i + 1}</td>
+        <td class="c-mod notranslate" translate="no"><span class="mod-flex"><span class="mod-ico">${VENDOR_SVGS[r.vendor] || ''}</span><span class="mod-nm">${r.model}</span><span class="${bdgCls}">${r.badge}</span></span></td>
+        ${cells}
+        ${i === 0 ? `<td class="bump-td" rowspan="${N}">${bumpSvg}</td>` : ''}
+        <td class="c-har notranslate" translate="no">${r.harness}</td>
+        <td class="c-meta">${r.l0}</td>
+        <td class="c-meta">${r.out}</td>
+        <td class="c-meta">${r.min}</td>
+      </tr>`;
+    }).join('');
+
+    thead.querySelectorAll('[data-sc]').forEach(th => th.addEventListener('click', () => {
+      curCol = th.dataset.sc; renderMaster();
+    }));
+    const togglePin = id => { if (pinnedIds.has(id)) pinnedIds.delete(id); else pinnedIds.add(id); renderMaster(); };
+    tbody.querySelectorAll('tr[data-rid]').forEach(tr => {
+      tr.addEventListener('click', e => { if (e.target.closest('.bump-td')) return; togglePin(tr.dataset.rid); });
+      tr.addEventListener('mouseenter', () => { if (hoverId !== tr.dataset.rid) { hoverId = tr.dataset.rid; syncBumpHover(); } });
+      tr.addEventListener('mouseleave', () => { if (hoverId) { hoverId = null; syncBumpHover(); } });
+    });
+    tbody.querySelectorAll('.bump-g').forEach(g => {
+      g.addEventListener('click', e => { e.stopPropagation(); togglePin(g.dataset.bid); });
+      g.addEventListener('mouseenter', () => { hoverId = g.dataset.bid; syncBumpHover(); });
+      g.addEventListener('mouseleave', () => { hoverId = null; syncBumpHover(); });
+    });
+  }
+
+  function syncBumpHover() {
+    const hasPin = pinnedIds.size > 0;
+    document.querySelectorAll('.bump-g').forEach(g => {
+      const id = g.dataset.bid;
+      const isH = hoverId === id;
+      g.classList.toggle('is-hot', isH);
+      g.classList.toggle('is-dim', (!!hoverId && !isH && !pinnedIds.has(id)) || (hasPin && !pinnedIds.has(id) && !isH));
+    });
+  }
+
+  document.querySelectorAll('#arena-tabs [data-am]').forEach(b => b.addEventListener('click', () => {
+    curArena = b.dataset.am; curCol = 'ov'; pinnedIds.clear();
+    document.querySelectorAll('#arena-tabs [data-am]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    renderMaster();
+  }));
+  document.getElementById('arena-expand-btn').addEventListener('click', () => { showAllArena = !showAllArena; renderMaster(); });
+  renderMaster();
+
+  // ==================== (c) INTERACTIVE BENCHMARK SLICE BUILDER ====================
+  let slMode = 'all100', slVidWt = 50;
+  const hiddenSl = new Set();
+
+  function renderSlice() {
+    const useSingle = slMode === 'single18';
+    const baseList = (useSingle ? MASTER.single_100.rows : MASTER.agents_100.rows).filter(r => r.primary);
+    const baseRank = {};
+    baseList.slice().sort((a, b) => b.ov - a.ov).forEach((r, i) => baseRank[r.id] = i + 1);
+
+    const scoreFn = r => {
+      if (slMode === 'vid42') return r.v;
+      if (slMode === 'txt58') return r.t;
+      if (slMode === 'hard49') return (r.hv * (slVidWt / 100) + r.ht * (1 - slVidWt / 100));
+      if (slMode === 'pixel') return r.pv;
+      return r.v * (slVidWt / 100) + r.t * (1 - slVidWt / 100);
+    };
+
+    const active = baseList.filter(r => !hiddenSl.has(r.id)).map(r => ({ ...r, sv: scoreFn(r) })).sort((a, b) => b.sv - a.sv);
+    const off = baseList.filter(r => hiddenSl.has(r.id)).map(r => ({ ...r, sv: scoreFn(r) }));
+    const maxS = Math.max(85, ...active.map(r => r.sv));
+
+    const names = {
+      all100: `All 100 Core (Agents · ${slVidWt}% Video / ${100 - slVidWt}% Text)`,
+      vid42: 'Video-to-Code Only (42 tasks · Agents)',
+      txt58: 'Text-to-Code Only (58 tasks · Agents)',
+      hard49: `Hard Tier Only (49 tasks · ${slVidWt}% Hard V / ${100 - slVidWt}% Hard T)`,
+      pixel: 'Pixel-Only Predicates (42 Video · Drops JS-only checks)',
+      single18: `Single API · All 14 Primary Models (${slVidWt}% Video / ${100 - slVidWt}% Text)`,
+    };
+    document.getElementById('sl-banner').innerHTML =
+      `<span><b>Active Slice:</b> ${names[slMode]} · <b>${active.length}</b> models compared</span><span style="font-family:var(--mono);font-size:11.5px">Zero-LLM CPU · 24 s/task · $0</span>`;
+    document.getElementById('sl-wt-lbl').textContent = `${slVidWt}% Video / ${100 - slVidWt}% Text`;
+
+    let html = active.map((r, i) => {
+      const rk = i + 1, d = (baseRank[r.id] || rk) - rk;
+      const dTxt = d > 0 ? `▲ +${d}` : (d < 0 ? `▼ ${d}` : '·');
+      const dCls = d > 0 ? 'up' : (d < 0 ? 'dn' : 'eq');
+      const w = Math.max(1.5, 100 * r.sv / maxS);
+      return `<div class="slice-row">
+        <span class="slice-rk">${rk}</span>
+        <span class="slice-m notranslate" translate="no">${VENDOR_SVGS[r.vendor] || ''}${r.model}</span>
+        <span class="slice-sc">${r.sv.toFixed(1)}</span>
+        <span class="slice-dl ${dCls}">${dTxt}</span>
+        <span class="slice-bar"><i style="width:${w.toFixed(1)}%;background:${r.c}"></i></span>
+        <button type="button" class="slice-dis" data-hid="${r.id}">Hide</button>
+      </div>`;
+    }).join('');
+    html += off.map(r => `<div class="slice-row is-off">
+      <span class="slice-rk">—</span>
+      <span class="slice-m notranslate" translate="no">${VENDOR_SVGS[r.vendor] || ''}${r.model}</span>
+      <span class="slice-sc">${r.sv.toFixed(1)}</span>
+      <span class="slice-dl eq">off</span>
+      <span class="slice-bar"><i style="width:0%"></i></span>
+      <button type="button" class="slice-dis" data-hid="${r.id}">Restore</button>
+    </div>`).join('');
+    const el = document.getElementById('sl-rows');
+    el.innerHTML = html;
+    el.querySelectorAll('[data-hid]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.hid;
+      if (hiddenSl.has(id)) hiddenSl.delete(id); else hiddenSl.add(id);
+      renderSlice();
+    }));
+  }
+
+  document.querySelectorAll('[data-sl]').forEach(b => b.addEventListener('click', () => {
+    slMode = b.dataset.sl;
+    if (slMode === 'vid42' || slMode === 'pixel') slVidWt = 100;
+    else if (slMode === 'txt58') slVidWt = 0;
+    else slVidWt = 50;
+    document.getElementById('sl-wt').value = slVidWt;
+    document.querySelectorAll('[data-sl]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    renderSlice();
+  }));
+  document.getElementById('sl-wt').addEventListener('input', e => {
+    slVidWt = Number(e.target.value);
+    if (slMode === 'vid42' || slMode === 'txt58' || slMode === 'pixel') slMode = 'all100';
+    renderSlice();
+  });
+  document.getElementById('sl-reset').addEventListener('click', () => { hiddenSl.clear(); renderSlice(); });
+  renderSlice();
+
+  let curPareto = 'agent_video';
+  document.querySelectorAll('#pareto-tabs [data-par]').forEach(b => b.addEventListener('click', () => {
+    curPareto = b.dataset.par;
+    document.querySelectorAll('#pareto-tabs [data-par]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    /* pareto inline replaced */
+  }));
+
+  // Interactive Blind Motion Challenge (Synced 3-Video Player + Blind A/B Reveal!)
+  (() => {
+    if (!GUESS.length) return;
+    let idx = 0, flip = false, done = false, paused = false;
+    let tally = { n: 0, ok: 0 };
+    try { tally = JSON.parse(localStorage.getItem('acb_guess_v1')) || tally; } catch(e) {}
+    const gRef = document.getElementById('g-ref');
+    const gL = document.getElementById('g-left'), gR = document.getElementById('g-right');
+    const vL = gL.querySelector('video'), vR = gR.querySelector('video');
+    const msg = document.getElementById('guess-msg'), scoreEl = document.getElementById('guess-score');
+    const pillsEl = document.getElementById('guess-pills');
+    const playBtn = document.getElementById('g-play'), seekEl = document.getElementById('g-seek'), timeEl = document.getElementById('g-time');
+    const vids = [gRef, vL, vR];
+
+    function fmtT(s) { s = Math.max(0, s || 0); return (s < 10 ? '0' : '') + s.toFixed(1) + 's'; }
+    function drawScore() { scoreEl.innerHTML = tally.n ? `<b>${tally.ok}/${tally.n}</b><span>agreed with L1 checks</span>` : '<b>0/0</b><span>blind score</span>'; }
+    function syncPlay() {
+      vids.forEach(v => { if (!paused) v.play().catch(() => {}); else v.pause(); });
+      playBtn.textContent = paused ? '▶' : '❚❚';
+    }
+    function loadPair(k) {
+      idx = (k + GUESS.length) % GUESS.length;
+      const c = GUESS[idx];
+      flip = Math.random() < 0.5; done = false; paused = false;
+      const A = flip ? c.b : c.a, B = flip ? c.a : c.b;
+      gRef.src = c.ref + '.mp4'; gRef.poster = c.ref + '.jpg';
+      vL.src = A.src + '.mp4'; vL.poster = A.src + '.jpg';
+      vR.src = B.src + '.mp4'; vR.poster = B.src + '.jpg';
+      document.getElementById('g-ref-cap').innerHTML = `<b>${c.title}</b><span>Agent-visible reference film</span>`;
+      [gL, gR].forEach(b => { b.disabled = false; b.classList.remove('is-win', 'is-lose', 'is-chosen'); b.querySelector('.g-reveal').innerHTML = ''; });
+      pillsEl.querySelectorAll('button').forEach((p, j) => p.setAttribute('aria-pressed', j === idx ? 'true' : 'false'));
+      msg.textContent = 'Watch all three synced videos and click Candidate A or B.';
+      vids.forEach(v => { try { v.currentTime = 0; } catch(e) {} });
+      syncPlay();
+    }
+    function pick(side) {
+      if (done) return; done = true;
+      const c = GUESS[idx];
+      const A = flip ? c.b : c.a, B = flip ? c.a : c.b;
+      const passSide = A.l1 ? 0 : 1;
+      const hit = (side === passSide);
+      [[gL, A, 0], [gR, B, 1]].forEach(([btn, item, sIdx]) => {
+        btn.disabled = true;
+        btn.classList.add(sIdx === passSide ? 'is-win' : 'is-lose');
+        if (sIdx === side) btn.classList.add('is-chosen');
+        btn.querySelector('.g-reveal').innerHTML = `<b>${item.model}</b><span>${item.l1 ? 'L1 PASS (100% checks)' : 'L1 FAIL (' + item.chk + '% checks)'} · L2_cv ${item.l2.toFixed(2)}</span>`;
+      });
+      const winObj = passSide === 0 ? A : B;
+      msg.innerHTML = (hit ? '<span class="ok">You matched the deterministic grader.</span> ' : '<span class="no">The hidden checks picked the other one.</span> ') +
+        `<b>${winObj.model}</b> passed 100% of hidden virtual-clock checks (L2_cv ${winObj.l2.toFixed(2)}).`;
+      tally.n++; if (hit) tally.ok++;
+      try { localStorage.setItem('acb_guess_v1', JSON.stringify(tally)); } catch(e) {}
+      drawScore();
+    }
+    pillsEl.innerHTML = GUESS.map((c, i) => `<button type="button" class="guess-pill" aria-pressed="${i===0}">${c.id}</button>`).join('');
+    pillsEl.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => loadPair(i)));
+    gL.addEventListener('click', () => pick(0));
+    gR.addEventListener('click', () => pick(1));
+    document.getElementById('g-next').addEventListener('click', () => loadPair(idx + 1));
+    playBtn.addEventListener('click', () => { paused = !paused; syncPlay(); });
+    seekEl.addEventListener('input', () => {
+      if (!gRef.duration) return;
+      const t = gRef.duration * (Number(seekEl.value) / 1000);
+      vids.forEach(v => { try { v.currentTime = Math.min(t, (v.duration || t) - 0.05); } catch(e) {} });
+    });
+    setInterval(() => {
+      if (!gRef.duration) return;
+      if (document.activeElement !== seekEl) seekEl.value = Math.round(1000 * gRef.currentTime / gRef.duration);
+      timeEl.textContent = `${fmtT(gRef.currentTime)} / ${fmtT(gRef.duration)}`;
+      if (!paused) [vL, vR].forEach(v => { if (v.duration && Math.abs(v.currentTime - (gRef.currentTime % v.duration)) > 0.25) { try { v.currentTime = gRef.currentTime % v.duration; } catch(e) {} } });
+    }, 220);
+    drawScore(); loadPair(0);
+  })();
+
+  // Editorial 95% CI Chart Tabs
+  const edImg = document.getElementById('ed-chart-img');
+  document.querySelectorAll('#ed-chart-tabs [data-ed]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#ed-chart-tabs [data-ed]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    edImg.src = './assets/charts/animcodebench_' + b.dataset.ed + '.png';
+  }));
+
+  // Hover-to-play videos on Track Flow & 12-tile Showcase Wall
+  document.querySelectorAll('.flow-film, .tile').forEach(card => {
+    const v = card.querySelector('video');
+    if (!v) return;
+    card.addEventListener('mouseenter', () => v.play().catch(() => {}));
+    card.addEventListener('mouseleave', () => { if (!card.classList.contains('is-playing')) v.pause(); });
+  });
+  let wallAll = false;
+  const wallBtn = document.getElementById('wall-toggle');
+  wallBtn.addEventListener('click', () => {
+    wallAll = !wallAll;
+    document.querySelectorAll('#wall-grid .tile').forEach(t => {
+      const v = t.querySelector('video');
+      t.classList.toggle('is-playing', wallAll);
+      if (wallAll) v.play().catch(() => {}); else v.pause();
+    });
+    wallBtn.textContent = wallAll ? 'Pause all previews' : 'Play all previews';
+  });
+
+  // Lightbox Modal for all showcase films
+  const modal = document.getElementById('lb-modal');
+  const mVid = document.getElementById('lb-vid');
+  const mTit = document.getElementById('lb-title');
+  const mSub = document.getElementById('lb-sub');
+  const mDl = document.getElementById('lb-dl');
+  function openModal(src, title, sub) {
+    mTit.textContent = title || 'Showcase';
+    mSub.textContent = sub || '';
+    mDl.setAttribute('href', src);
+    mVid.src = src; mVid.muted = false;
+    modal.showModal();
+    mVid.play().catch(() => { mVid.muted = true; mVid.play().catch(() => {}); });
+  }
+  function closeModal() { mVid.pause(); mVid.removeAttribute('src'); mVid.load(); modal.close(); }
+  document.getElementById('lb-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  modal.addEventListener('cancel', () => { mVid.pause(); mVid.removeAttribute('src'); });
+  document.querySelectorAll('[data-lb-src]').forEach(el => el.addEventListener('click', () => openModal(el.dataset.lbSrc, el.dataset.lbTitle, el.dataset.lbSub)));
+
+  // Live Synced Virtual-Clock Probe Triptych HUD + Moving SVG Playhead
+  (() => {
+    const vr = document.getElementById('tp-ref-vid'), vn = document.getElementById('tp-n1-vid');
+    const hr = document.getElementById('tp-ref-hud'), hn = document.getElementById('tp-n1-hud');
+    const pb = document.getElementById('tp-play'), sk = document.getElementById('tp-seek'), tm = document.getElementById('tp-time');
+    const ph = document.getElementById('tp-playhead'), cTag = document.getElementById('tp-curve-tag');
+    if (!vr || !vn) return;
+    let paused = false;
+    pb.addEventListener('click', () => {
+      paused = !paused;
+      [vr, vn].forEach(v => { if (paused) v.pause(); else v.play().catch(() => {}); });
+      pb.textContent = paused ? '▶' : '❚❚';
+    });
+    sk.addEventListener('input', () => {
+      if (!vr.duration) return;
+      const t = vr.duration * (Number(sk.value) / 1000);
+      [vr, vn].forEach(v => { try { v.currentTime = Math.min(t, (v.duration || t) - 0.05); } catch(e) {} });
+    });
+    setInterval(() => {
+      if (!vr.duration) return;
+      const t = vr.currentTime || 0, frac = Math.min(1, Math.max(0, t / vr.duration));
+      if (document.activeElement !== sk) sk.value = Math.round(1000 * frac);
+      tm.textContent = `${(t < 10 ? '0' : '') + t.toFixed(1)}s / ${(vr.duration < 10 ? '0' : '') + vr.duration.toFixed(1)}s`;
+      if (ph) { const x = (18 + 264 * frac).toFixed(1); ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
+      if (!paused && vn.duration && Math.abs(vn.currentTime - (t % vn.duration)) > 0.18) {
+        try { vn.currentTime = t % vn.duration; } catch(e) {}
+      }
+      const inProbe = (t >= 0.45 && t <= 1.35) || (t >= 2.15 && t <= 3.25);
+      hr.textContent = inProbe ? `t=${t.toFixed(2)}s · PASS ✓` : `t = ${t.toFixed(2)} s`;
+      hr.classList.toggle('is-pass', inProbe);
+      hn.textContent = inProbe ? `t=${t.toFixed(2)}s · FAIL +45.6px ✕` : `t = ${t.toFixed(2)} s`;
+      hn.classList.toggle('is-fail', inProbe);
+      if (cTag) cTag.textContent = inProbe ? 'Probe window · Δ = +45.6 px' : `t = ${t.toFixed(2)} s · 16 ms step`;
+    }, 110);
+  })();
+
+  // 5-Axis Orthogonal Diagnostic Switcher (Reference vs Defect N1)
+  const evNote = document.getElementById('ev-note');
+  const dynBar = document.getElementById('ev-dyn-bar');
+  const dynVal = document.getElementById('ev-dyn-val');
+  document.querySelectorAll('#ev-tabs [data-ev]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.ev;
+    document.querySelectorAll('#ev-tabs [data-ev]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    if (k === 'ref') {
+      dynBar.classList.remove('is-hit'); dynBar.firstElementChild.style.width = '100%'; dynVal.textContent = '100';
+      evNote.innerHTML = '<b>Reference (16/16 PASS):</b> Smooth partial credit outside <code>±τ</code> heals marginal cliffs while preserving hard strict <code>L1</code> and single-axis negative orthogonality (Presence Gate ✓).';
+    } else {
+      dynBar.classList.add('is-hit'); dynBar.firstElementChild.style.width = '42%'; dynVal.textContent = '42';
+      evNote.innerHTML = '<b>Defect N1 (Linear Flight · FAIL 12/16):</b> Matches launch and landing stills yet misses the mid-ascent virtual-clock probe at 2.576 s by <b>+45.6 px</b> — isolating the penalty strictly to the Dynamics axis.';
+    }
+  }));
+
+  // Copy BibTeX
+  const cpBtn = document.getElementById('copy-bib');
+  cpBtn.addEventListener('click', () => {
+    navigator.clipboard && navigator.clipboard.writeText(document.getElementById('bibtex').textContent);
+    cpBtn.textContent = 'Copied ✓';
+    setTimeout(() => cpBtn.textContent = 'Copy BibTeX', 1600);
+  });
+})();
+</script>
+</body>
+</html>
